@@ -19,7 +19,7 @@ const BIENVENUE: CorpusEntry = {
 /** Jeux groupés par île, v2 d'abord — calculé une fois au chargement du module. */
 const GAMES_BY_ISLAND: ReadonlyMap<IslandId, GameMeta[]> = new Map(
   ISLANDS.map((island) => {
-    const games = GAMES.filter((g) => g.island === island.id)
+    const games = GAMES.filter((g) => g.island === island.id && !g.hidden)
     return [
       island.id,
       [...games.filter((g) => g.status === 'v2'), ...games.filter((g) => g.status === 'classique')],

@@ -166,6 +166,8 @@ export const GAMES: GameMeta[] = [
     ],
     status: 'v2',
     tag: 'arcade',
+    // Masqué le 2026-12-02 : rendu jugé insuffisant, le jeu reste dans le dépôt sans être proposé à l'enfant
+    hidden: true,
   },
   {
     id: 'fabrique-de-nombres',
@@ -566,5 +568,6 @@ export const GAMES: GameMeta[] = [
 
 export const GAMES_BY_ID: ReadonlyMap<string, GameMeta> = new Map(GAMES.map((g) => [g.id, g]))
 
-export const V2_GAMES = GAMES.filter((g) => g.status === 'v2')
+/** Jeux v2 proposés à l'enfant (hub, parcours du jour, dashboard) — les jeux hidden en sont exclus. */
+export const V2_GAMES = GAMES.filter((g) => g.status === 'v2' && !g.hidden)
 export const CLASSIC_GAMES = GAMES.filter((g) => g.status === 'classique')
