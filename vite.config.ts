@@ -10,7 +10,7 @@ const BASE = '/'
 export default defineConfig({
   base: BASE,
   build: {
-    // three seul pèse ~700 Ko brut : chunk dédié, chargé uniquement par les jeux arcade
+    // three (~700 Ko brut) vit dans le chunk lazy du jeu arcade, jamais dans l'entrée
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       input: {
@@ -18,15 +18,8 @@ export default defineConfig({
         main: path.resolve(__dirname, 'index.html'),
         app: path.resolve(__dirname, 'jouer/index.html'),
       },
-      output: {
-        // Piste arcade : three et R3F/drei dans des chunks stables, partagés entre jeux 3D,
-        // jamais dans l'entrée `app` (vérifié : grep WebGLRenderer dist/assets/app-*.js → 0)
-        manualChunks(id) {
-          if (id.includes('node_modules/three/')) return 'three'
-          if (id.includes('node_modules/@react-three/') || id.includes('node_modules/three-stdlib/')) return 'r3f'
-          return undefined
-        },
-      },
+      // Pas de manualChunks : un chunk manuel « r3f » aspirait React et devenait une dépendance statique
+      // de l'entrée (three préchargé pour tous). Rollup isole seul three/R3F dans les chunks du jeu lazy.
     },
   },
   plugins: [
