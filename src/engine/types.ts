@@ -36,6 +36,8 @@ export interface GameMeta {
   href?: string
   /** Piste « arcade » : jeu 3D (React Three Fiber), bible dans arcade-direction.md */
   tag?: 'arcade'
+  /** Masqué du hub, du parcours du jour et du dashboard (la route #/jeu/<id> reste accessible) */
+  hidden?: boolean
 }
 
 // ---------- Compétences (skill-map) ----------
