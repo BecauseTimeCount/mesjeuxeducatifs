@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
@@ -143,6 +143,8 @@ export default function BalanceMagique() {
   const [resolved, setResolved] = useState(0)
   const [firstTryCorrect, setFirstTryCorrect] = useState(0)
   const [phase, setPhase] = useState<Phase>('idle')
+  /** l'explication des deux poids est en cours (bouton ⏭️ du GameShell) */
+  const [explaining, setExplaining] = useState(false)
   const [overlay, setOverlay] = useState<'success' | 'retry' | null>(null)
   const [hint, setHint] = useState(false)
   const [burst, setBurst] = useState(0)
@@ -221,10 +223,10 @@ export default function BalanceMagique() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     setItem(first)
     setPlaced([])
@@ -272,9 +274,9 @@ export default function BalanceMagique() {
       setPhase('success')
       setBurst((b) => b + 1)
       sfx('magic')
-      // Le verdict se dit en entier (say() résout toujours, même interrompu),
-      // puis l'overlay arrive INCONDITIONNELLEMENT — sinon clip tronqué.
-      void say(E('bma.equilibre')).then(() => {
+      // Le verdict, bref (« Abracadabra ! »), se dit jusqu'au bout (say() résout
+      // toujours, même interrompu), puis l'overlay arrive INCONDITIONNELLEMENT.
+      void say(E('bma.equilibre'), { brief: true }).then(() => {
         window.setTimeout(() => setOverlay('success'), 250)
       })
       return
@@ -327,6 +329,7 @@ export default function BalanceMagique() {
   const runExplain = async (): Promise<void> => {
     if (!item) return
     const seq = ++seqRef.current
+    setExplaining(true)
     await say(E('bma.plateau-magicien'))
     if (seqRef.current === seq) {
       await say(numberEntry(leftWeight(item)), { interrupt: false })
@@ -340,11 +343,18 @@ export default function BalanceMagique() {
     // Le sortilège rebloque le fléau : la balance revient à plat — TOUJOURS,
     // même séquence audio interrompue (le jeton n'annule que l'audio, sinon
     // phase resterait « tilted » et la partie serait figée).
+    setExplaining(false)
     setPhase('idle')
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
       if (seqRef.current === seq) void say(E('bma.indice'), { interrupt: false })
     }
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -627,6 +637,7 @@ export default function BalanceMagique() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={explaining ? skipTeaching : undefined}
     >
       <BmaStyles />
       {screen === 'menu' && renderMenu()}

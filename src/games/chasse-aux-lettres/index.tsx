@@ -2,7 +2,7 @@ import '@fontsource/sacramento/400.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pick } from '@/engine/rng'
@@ -228,11 +228,11 @@ export default function ChasseAuxLettres() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
     pendingConfusableRef.current = 0
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setDecor((d) => {
       const others = DECORS.filter((x) => x.id !== d.id)
       return others.length > 0 ? pick(others) : d

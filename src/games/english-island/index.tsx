@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -319,8 +319,8 @@ export default function EnglishIsland() {
     if (t === 0) return
     tunerRef.current =
       t === 4
-        ? new Tuner({ min: MIN_CHAIN, max: MAX_CHAIN, start: MIN_CHAIN })
-        : new Tuner({ min: 0, max: MAX_TAP_LEVEL })
+        ? resumeTuner(`${META.id}:${t}`, { min: MIN_CHAIN, max: MAX_CHAIN, start: MIN_CHAIN })
+        : resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TAP_LEVEL })
     usedTargetsRef.current = []
     setTier(t)
     setResolved(0)
@@ -364,7 +364,7 @@ export default function EnglishIsland() {
     if (wasFirst) setFirstTryCorrect((c) => c + 1)
     setPhase('success')
     setBurst((b) => b + 1)
-    void say(E('eng.bravo')).then(() => setOverlay('success'))
+    void say(E('eng.bravo'), { brief: true }).then(() => setOverlay('success'))
   }
 
   // ---------- Modes tap : ballons & animaux ----------

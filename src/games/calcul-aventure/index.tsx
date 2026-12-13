@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
@@ -403,10 +403,10 @@ export default function CalculAventure() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     setItem(first)
     setPlaced([])
@@ -557,15 +557,22 @@ export default function CalculAventure() {
       setCounting(null)
       setPhase('idle')
     }
-    if (seqRef.current !== seq) return
     // Indice automatique après 2 échecs consécutifs : le NumPad brille
-    // et la mascotte souffle la réponse à voix haute.
+    // et la mascotte souffle la réponse à voix haute. Il s'affiche même si
+    // le comptage a été passé ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
+      if (seqRef.current !== seq) return
       await say(E('cav.indice'), { interrupt: false })
       if (seqRef.current !== seq) return
       await say(numberEntry(item.answer), { interrupt: false })
     }
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -833,6 +840,7 @@ export default function CalculAventure() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'counting' ? skipTeaching : undefined}
     >
       <CavStyles />
       {screen === 'menu' && renderMenu()}

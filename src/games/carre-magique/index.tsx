@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -185,8 +185,8 @@ export default function CarreMagique() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
-    const first = generateItem(t, 0)
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
+    const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     loadItem(first)
     setResolved(0)
@@ -207,7 +207,7 @@ export default function CarreMagique() {
     if (wasFirst) setFirstTryCorrect((c) => c + 1)
     setPhase('success')
     sfx('fanfare')
-    void say(E('crm.gagne'))
+    void say(E('crm.gagne'), { brief: true })
     window.setTimeout(() => setOverlay('success'), 700)
   }
 

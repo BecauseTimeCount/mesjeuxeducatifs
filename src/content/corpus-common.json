@@ -8,7 +8,27 @@
     },
     {
       "id": "ui.super",
-      "text": "Super, tu as réussi !",
+      "text": "Super !",
+      "voice": "eloise"
+    },
+    {
+      "id": "ui.genial",
+      "text": "Génial !",
+      "voice": "eloise"
+    },
+    {
+      "id": "ui.bien-joue",
+      "text": "Bien joué !",
+      "voice": "eloise"
+    },
+    {
+      "id": "ui.quel-talent",
+      "text": "Quel talent !",
+      "voice": "eloise"
+    },
+    {
+      "id": "ui.magnifique",
+      "text": "Magnifique !",
       "voice": "eloise"
     },
     {

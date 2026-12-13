@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, type Tuner } from '@/engine/adaptive'
 import { say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pick, randInt } from '@/engine/rng'
@@ -282,10 +282,12 @@ interface RunProps {
 function Run({ tier, shelves, onFinish }: RunProps) {
   const palette = useMemo(() => paletteForTier(tier), [tier])
   const tunerRef = useRef<Tuner | null>(null)
-  tunerRef.current ??= new Tuner({ min: 1, max: 3, start: 1 })
+  tunerRef.current ??= resumeTuner(`${META.id}:${tier}`, { min: 1, max: 3, start: 1 })
 
   const [index, setIndex] = useState(0)
-  const [item, setItem] = useState<Item>(() => genItem(tier, 1, shelves))
+  const [item, setItem] = useState<Item>(() =>
+    genItem(tier, tunerRef.current?.level ?? 1, shelves),
+  )
   const [client, setClient] = useState<string>(() => pick(CLIENTS))
   const [plateau, setPlateau] = useState<readonly Denom[]>([])
   const [feedback, setFeedback] = useState<'success' | 'retry' | null>(null)

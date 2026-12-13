@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -336,7 +336,7 @@ export default function FluenceExpress() {
   }, [])
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
     usedWordsRef.current = []
@@ -435,10 +435,10 @@ export default function FluenceExpress() {
       setWrongIndex(null)
       setPhase('aim')
     }
-    if (seqRef.current !== seq) return
+    // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
-      void say(E('flx.indice'), { interrupt: false })
+      if (seqRef.current === seq) void say(E('flx.indice'), { interrupt: false })
     }
   }
 
@@ -456,7 +456,6 @@ export default function FluenceExpress() {
       setWrongIndex(null)
       setPhase('aim')
     }
-    if (seqRef.current !== seq) return
     if (failsRef.current >= 2 && !hint) setHint(true)
   }
 
@@ -490,6 +489,12 @@ export default function FluenceExpress() {
     setNewUnlock(unlockedNow)
     persist(updated)
     setScreen('end')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -921,6 +926,7 @@ export default function FluenceExpress() {
         ) : undefined
       }
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       <FlxStyles />
       {screen === 'menu' && renderMenu()}

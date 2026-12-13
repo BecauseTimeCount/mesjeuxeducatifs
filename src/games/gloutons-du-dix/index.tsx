@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
@@ -240,17 +240,20 @@ export default function GloutonsDuDix() {
   }, [])
 
   const replayInstruction = useCallback((): void => {
-    if (screen === 'play' && item) void speakConsigne(item)
-    else void say(E('gdx.intro'))
-  }, [screen, item, speakConsigne])
+    if (screen === 'play' && item) {
+      // La consigne ne se rejoue que quand le jeu attend l'enfant : pas
+      // pendant un verdict ni pendant le recomptage.
+      if (phase === 'idle') void speakConsigne(item)
+    } else void say(E('gdx.intro'))
+  }, [screen, item, phase, speakConsigne])
 
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     setItem(first)
     setSelected([])
@@ -298,7 +301,7 @@ export default function GloutonsDuDix() {
       sfx('magic')
       setGulpKey((k) => k + 1)
       setHeartBurst((h) => h + 1)
-      void say(E('gdx.gloup'))
+      void say(E('gdx.gloup'), { brief: true })
       window.setTimeout(() => setOverlay('success'), 800)
       return
     }
@@ -364,32 +367,46 @@ export default function GloutonsDuDix() {
       counted: 0,
     }
     setCounting(base)
-    if (total <= 12) {
-      for (let i = 1; i <= total; i++) {
-        if (seqRef.current !== seq) return
-        setCounting({ ...base, counted: i })
-        sfx('tap')
-        await say(numberEntry(i), { interrupt: i === 1 })
+    try {
+      if (total <= 12) {
+        for (let i = 1; i <= total; i++) {
+          if (seqRef.current !== seq) return
+          setCounting({ ...base, counted: i })
+          sfx('tap')
+          await say(numberEntry(i), { interrupt: i === 1 })
+        }
+      } else {
+        setCounting({ ...base, counted: total })
       }
-    } else {
-      setCounting({ ...base, counted: total })
+      if (seqRef.current !== seq) return
+      await say(E('gdx.ca-fait'), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(numberEntry(total), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(E(item.gloutons === 2 ? 'gdx.ils-voulaient' : 'gdx.il-voulait'), {
+        interrupt: false,
+      })
+      if (seqRef.current !== seq) return
+      await say(numberEntry(item.target), { interrupt: false })
+    } finally {
+      // Restauration INCONDITIONNELLE : le jeton seqRef n'annule que la suite
+      // audio. Sans elle, un recomptage interrompu (bouton ⏭️, sortie du jeu)
+      // laisserait la partie figée en « counting ».
+      setCounting(null)
+      setMood('idle')
+      setPhase('idle')
     }
-    if (seqRef.current !== seq) return
-    await say(E('gdx.ca-fait'), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(numberEntry(total), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(E(item.gloutons === 2 ? 'gdx.ils-voulaient' : 'gdx.il-voulait'), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(numberEntry(item.target), { interrupt: false })
-    if (seqRef.current !== seq) return
-    setCounting(null)
-    setMood('idle')
-    setPhase('idle')
+    // L'indice s'affiche même si le recomptage a été passé ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
-      void say(E('gdx.indice'), { interrupt: false })
+      if (seqRef.current === seq) void say(E('gdx.indice'), { interrupt: false })
     }
+  }
+
+  /** Bouton ⏭️ : écourte le recomptage, la main revient tout de suite à l'enfant. */
+  const skipCounting = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -667,6 +684,7 @@ export default function GloutonsDuDix() {
         screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined
       }
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'counting' ? skipCounting : undefined}
     >
       <GdxStyles />
       {screen === 'menu' && renderMenu()}

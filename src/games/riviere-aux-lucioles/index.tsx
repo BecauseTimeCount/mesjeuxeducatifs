@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -230,7 +230,7 @@ export default function RiviereAuxLucioles() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
     usedTargetsRef.current = []
@@ -239,7 +239,7 @@ export default function RiviereAuxLucioles() {
     preloadClips([`nombre.${first.target}`])
     setTier(t)
     setItem(first)
-    setTolerance(toleranceFor(t, 0))
+    setTolerance(toleranceFor(t, tunerRef.current.level))
     setPlaced(null)
     setLanterns([])
     setResolved(0)
@@ -312,9 +312,9 @@ export default function RiviereAuxLucioles() {
       setRevealTarget(true)
       setLanterns((ls) => [...ls, item.target])
       sfx('magic')
-      // L'overlay attend la fin du clip (plus de troncature) et arrive
+      // L'overlay attend la fin de la phrase (brève, jamais tronquée) et arrive
       // INCONDITIONNELLEMENT : say() résout toujours, même interrompu.
-      void say(E('rlu.bien-vise')).then(() => setOverlay('success'))
+      void say(E('rlu.bien-vise'), { brief: true }).then(() => setOverlay('success'))
       return
     }
 
@@ -354,10 +354,10 @@ export default function RiviereAuxLucioles() {
       setPlaced(null)
       setPhase('aim')
     }
-    if (seqRef.current !== seq) return
+    // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
-      void say(E('rlu.indice'), { interrupt: false })
+      if (seqRef.current === seq) void say(E('rlu.indice'), { interrupt: false })
     }
   }
 
@@ -396,6 +396,12 @@ export default function RiviereAuxLucioles() {
     setProgress(updated)
     void pset(STORE_KEY, updated)
     setScreen('end')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -699,6 +705,7 @@ export default function RiviereAuxLucioles() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       <RluStyles />
       {screen === 'menu' && renderMenu()}

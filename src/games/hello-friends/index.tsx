@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -194,7 +194,7 @@ export default function HelloFriends() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     usedTargetsRef.current = []
     setTier(t)
     setResolved(0)
@@ -238,7 +238,7 @@ export default function HelloFriends() {
     if (wasFirst) setFirstTryCorrect((c) => c + 1)
     setPhase('success')
     setBurst((b) => b + 1)
-    void say(E('hef.bravo')).then(() => setOverlay('success'))
+    void say(E('hef.bravo'), { brief: true }).then(() => setOverlay('success'))
   }
 
   // ---------- Interaction : taper une carte ----------

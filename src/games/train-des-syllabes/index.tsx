@@ -39,7 +39,7 @@ import {
   type SaveState,
   type Tier,
 } from './logic'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, type Tuner } from '@/engine/adaptive'
 import type { Syllable, Word } from './words'
 
 // ------------------------------------------------------------
@@ -233,12 +233,12 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
   usedRef.current ??= new Set<string>()
   const used = usedRef.current
   const tunerRef = useRef<Tuner | null>(null)
-  tunerRef.current ??= new Tuner({ min: 0, max: 1 })
+  tunerRef.current ??= resumeTuner(`${META.id}:${tier}`, { min: 0, max: 1 })
   const kindsRef = useRef<('pseudo' | 'suppression')[] | null>(null)
   kindsRef.current ??= t3Kinds()
 
   const [item, setItem] = useState<Item>(() => {
-    const it = genItem(tier, 0, used, kindsRef.current?.[0])
+    const it = genItem(tier, tunerRef.current?.level ?? 0, used, kindsRef.current?.[0])
     used.add(itemKey(it))
     return it
   })
