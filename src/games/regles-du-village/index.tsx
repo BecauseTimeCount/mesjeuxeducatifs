@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -148,10 +148,10 @@ export default function ReglesDuVillage() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     setItem(first)
     setTried([])
@@ -177,7 +177,7 @@ export default function ReglesDuVillage() {
     setMood('happy')
     setAnimKey((k) => k + 1)
     sfx('magic')
-    void say(E(it.family === 'regle' ? 'rdv.bravo.regle' : 'rdv.bravo.entraide'))
+    void say(E(it.family === 'regle' ? 'rdv.bravo.regle' : 'rdv.bravo.entraide'), { brief: true })
     window.setTimeout(() => setOverlay('success'), 700)
   }
 

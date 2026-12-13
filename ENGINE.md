@@ -43,9 +43,36 @@ classe `game-surface` sur la zone de jeu.
 ## Structure d'une partie (convention commune)
 
 Un jeu = des « parties » de 8 à 10 items, avec `ProgressDots`, génération
-**procédurale** des items (jamais de pool figé mémorisable), `Tuner` pour la
-difficulté, `LevelEnd` à la fin. Persistance par jeu via
+**procédurale** des items (jamais de pool figé mémorisable), `resumeTuner` pour
+la difficulté (chaque partie repart du niveau atteint à la précédente, jamais
+du plus facile), `LevelEnd` à la fin. Persistance par jeu via
 `pget/pset('game:<gameId>')` : `{ bestStars: number; runs: number; tier: number }`.
+
+## Voix et rythme (convention commune)
+
+L'enfant ne doit jamais entendre deux voix à la fois, ni attendre sans raison.
+
+- **Une seule voix, garantie par le moteur** : `say()` n'a qu'un canal.
+  `interrupt: true` (défaut) coupe la phrase en cours ET vide la file ;
+  `interrupt: false` met la phrase à la suite. Un jeu ne gère donc jamais un
+  chevauchement : il choisit seulement de couper ou d'enchaîner.
+- **Après une bonne réponse** : la phrase de réussite du jeu, redite à chaque
+  item, se dit avec `say(E('<jeu>.bravo'), { brief: true })` : seule sa
+  première phrase s'entend (« Bravo ! », « Gloup ! »), 2,5 s au plus. Puis
+  `FeedbackOverlay` (0,7 s ; un appui sur l'écran passe à la suite), qui la
+  laisse toujours finir sans rien ajouter. Un jeu peut laisser 0,7 s à sa
+  propre animation avant d'ouvrir l'overlay, pas davantage.
+  Seules se disent EN ENTIER (`await say(…)` puis `setOverlay('success')`) les
+  phrases qui portent un contenu ou marquent une étape : mot ou lettre à
+  entendre, gag, mission accomplie, fresque révélée.
+- **Explication d'une erreur** (loi n° 2) : entendue en entier la première
+  fois de la visite ; ensuite l'enfant peut l'écourter (bouton ⏭️ du
+  `GameShell`, prop `onSkip`). Toute séquence qui verrouille le jeu restaure
+  un état jouable dans un `finally` : le jeton `seqRef` n'annule que la suite
+  audio, jamais le retour à la main de l'enfant. L'indice visuel des 2 échecs
+  s'affiche même si l'explication a été passée ; seule sa voix saute.
+- **Clips** : silences de début et de fin rognés à la génération (voir
+  « Corpus audio »).
 
 ---
 
@@ -59,15 +86,37 @@ export function unlockAudio(): void
 export function sfx(name: SfxName): void
 // Joue le clip public/audio/<id>.mp3 s'il est dans audio/manifest.json,
 // sinon fallback speechSynthesis fr-FR (rate ~0.85) avec entry.text.
-// Resout à la fin de la lecture. interrupt (défaut true) stoppe la lecture en cours.
-export function say(entry: CorpusEntry, opts?: { interrupt?: boolean }): Promise<void>
+// UN SEUL canal voix. interrupt (défaut true) coupe la phrase en cours et vide
+// la file ; interrupt: false met la phrase à la suite (3 en attente au plus,
+// la plus ancienne saute). Résout TOUJOURS : fin de lecture, coupure ou mise
+// à l'écart. Un clip coupé pendant son chargement ne démarre jamais.
+// brief (phrase de réussite) : seule la première phrase du clip est dite, si
+// elle dure au plus BRIEF_MS ; sinon rien (ni TTS) et la promesse résout
+// aussitôt — l'overlay dit alors son mot.
+export function say(
+  entry: CorpusEntry,
+  opts?: { interrupt?: boolean; brief?: boolean },
+): Promise<void>
+export const BRIEF_MS = 2500
+// Coupe la phrase en cours et vide la file ; leurs promesses say() résolvent.
 export function stopSpeech(): void
+// Où en est la voix. remaining : ms restant à entendre (0 = silence ; Infinity =
+// durée inconnue : file non vide, voix de synthèse, manifest pas encore chargé).
+// elapsed : ms depuis le début de la phrase en cours. sinceEnd : ms depuis la
+// fin de la dernière phrase allée à son terme (Infinity si aucune).
+export function speechState(): { remaining: number; elapsed: number; sinceEnd: number }
 export function preloadClips(ids: string[]): void
 ```
 
 Le manifest audio est chargé une fois via
 `fetch(import.meta.env.BASE_URL + 'audio/manifest.json')` (tolérant : absent
-en dev → tout passe en fallback TTS). Clips joués avec Howler.
+en dev → tout passe en fallback TTS). Il donne les ids des clips, leur durée
+(`ms`) et, pour ceux de plusieurs phrases, la fin de la première (`cut`) :
+c'est ce qui permet `brief` et un `remaining` exact dès avant le chargement
+du clip. Clips joués avec Howler, sortie audio gardée éveillée
+(`Howler.autoSuspend = false`) : endormie après 30 s sans voix, elle ferait
+partir la voix suivante en retard et lui ferait perdre sa fin.
+Tests vitest exigés sur le canal voix (`audio.test.ts`).
 
 ### storage.ts
 
@@ -176,9 +225,18 @@ export class Tuner {
   onResult(ok: boolean): 'up' | 'down' | 'same'  // 3 réussites consécutives → up, 2 échecs consécutifs → down
   reset(): void
 }
+// Tuner d'UNE partie, qui repart du niveau atteint la fois précédente par le
+// profil actif et retient chaque changement de niveau (pget/pset('tuner')).
+// key = `<gameId>:<palier>`. Sans souvenir : start ?? min. Borné à [min, max].
+export function resumeTuner(key: string, opts: { min: number; max: number; start?: number }): Tuner
+// Charge en mémoire les niveaux du profil actif : appelé par App au démarrage
+// et à chaque changement de profil (resumeTuner reste ainsi synchrone).
+export function loadTunerLevels(): Promise<void>
 ```
 
-Tests vitest exigés (`adaptive.test.ts`).
+Dans un jeu : `tunerRef.current = resumeTuner(`${META.id}:${tier}`, { min, max })`
+au début de `startRun`, et le PREMIER item se génère déjà avec
+`tunerRef.current.level`. Tests vitest exigés (`adaptive.test.ts`).
 
 ### session.ts
 
@@ -205,7 +263,10 @@ export function shuffle<T>(arr: readonly T[]): T[]
 // Chrome standard de TOUT jeu v2 : barre haute (retour #/, icône+titre,
 // slot hud à droite), unlockAudio au premier pointerdown, touchSession(),
 // rituel de pause (BreakRitual) quand shouldSuggestBreak() à la fin d'une partie.
-<GameShell meta={GameMeta} hud={ReactNode?} onReplayInstruction={(() => void)?}>…</GameShell>
+// onSkip : à fournir PENDANT une explication d'erreur qui verrouille le jeu
+// (undefined sinon). Le bouton ⏭️ « passer » remplace alors 🔊🔁, à partir de
+// la 2e explication de la visite : la première s'écoute toujours en entier.
+<GameShell meta={GameMeta} hud={ReactNode?} onReplayInstruction={(() => void)?} onSkip={(() => void)?}>…</GameShell>
 
 <BigButton onClick variant?='primary'|'soft'|'accent' accent?=string disabled? className?>…</BigButton>
 <NumPad value={string} onChange={(v: string) => void} onValidate={() => void} maxLen?={number} />
@@ -219,10 +280,16 @@ export function shuffle<T>(arr: readonly T[]): T[]
 <ParentGate onPass={() => void} onCancel={() => void} />  // « 7 × 3 ? » au NumPad
 ```
 
-`FeedbackOverlay success` : sfx('correct') + mini-confettis + message positif
-aléatoire (« Bravo ! », « Super ! »…) avec `say()` des clips `ui.*` du corpus
-commun. `retry` : sfx('wrong') doux + shake-soft + « Presque ! Essaie encore. »
+`FeedbackOverlay success` : sfx('correct') + mini-confettis + mot positif
+aléatoire (« Bravo ! », « Super ! », « Génial ! »…), affiché ET dit par le
+clip `ui.*` du même mot. `retry` : sfx('wrong') doux + shake-soft +
+« Presque ! », sans voix (l'explication du jeu suit).
 **Jamais le mot « faux ».**
+Durée : 0,7 s (succès) ou 1,1 s (retry), prolongée pour laisser finir une
+voix — jusqu'à 2,5 s (succès : une phrase `brief` y tient toujours) ou 1,5 s
+(retry) ; un appui sur l'écran passe à la suite. Une seule voix : si le jeu
+vient de lancer sa propre phrase et qu'elle tient dans ce délai, l'overlay la
+laisse finir sans rien ajouter ; sinon son mot la remplace.
 
 ## src/world/ — le shell Archipel
 
@@ -266,7 +333,13 @@ Chaque jeu déclare `src/games/<id>/corpus.json` :
 - Voix : `denise` (consignes, défaut), `eloise` (mascotte/enfant), `henri`
   (gags), `sonia` (en-GB — uniquement pour le contenu anglais d'English
   Island).
-- `python scripts/generate-audio.py` génère `public/audio/<id>.mp3` + manifest.
+- `python scripts/generate-audio.py` génère `public/audio/<id>.mp3`, rogne le
+  silence de début et de fin de chaque clip (ffmpeg requis ; coupe sans
+  réencodage, la voix reste identique au bit près), puis écrit le manifest :
+  ids, durée de chaque clip, fin de la première phrase des clips qui en ont
+  plusieurs. `--trim-all` rogne les clips déjà présents et remesure tout le
+  manifest, sans appeler le TTS. En cas d'erreur 403 à la génération :
+  mettre edge-tts à jour (`python -m pip install -U edge-tts`).
 - Dans le code, importer le JSON et passer l'entrée à `say()` :
 
 ```ts

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -546,11 +546,11 @@ export default function LaboratoireEau() {
   // ---------- Démarrages ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     contreRef.current = 0
     recentGoalsRef.current = []
-    const first = generateMission(INITIAL_STATE, stepsForTier(t, 0))
+    const first = generateMission(INITIAL_STATE, stepsForTier(t, tunerRef.current.level))
     recentGoalsRef.current = [first.goalId]
     setTier(t)
     setWater(INITIAL_STATE)

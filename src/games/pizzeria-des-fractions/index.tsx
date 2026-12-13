@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pick } from '@/engine/rng'
@@ -688,11 +688,11 @@ export default function PizzeriaDesFractions() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
     helpGivenRef.current = false
-    const first = generateItem(t, 0, null, 0)
+    const first = generateItem(t, tunerRef.current.level, null, 0)
     setTier(t)
     setItem(first)
     setCuts([])
@@ -741,7 +741,7 @@ export default function PizzeriaDesFractions() {
 
   // ---------- Résolution ----------
 
-  const resolveSuccess = (clipId: string): void => {
+  const resolveSuccess = (clipId: string, brief = true): void => {
     // Résolution de l'item : maîtrise + Tuner, UNE seule fois par commande.
     const wasFirst = firstTryRef.current
     void recordAttempt(TIER_SKILLS[tier], wasFirst)
@@ -750,8 +750,8 @@ export default function PizzeriaDesFractions() {
     setCoins((c) => c + (wasFirst ? 2 : 1)) // le pourboire (cosmétique)
     setPhase('success')
     sfx('coin')
-    // L'overlay attend la fin du clip et arrive inconditionnellement.
-    void say(E(clipId)).then(() => setOverlay('success'))
+    // L'overlay attend la fin de la phrase et arrive inconditionnellement.
+    void say(E(clipId), { brief }).then(() => setOverlay('success'))
   }
 
   const fail = (clipId: string): void => {
@@ -779,11 +779,9 @@ export default function PizzeriaDesFractions() {
 
     if (item.kind === 'serve') {
       if (servedFraction(selected.size, item.totalParts, item.target)) {
-        resolveSuccess(
-          item.target.num === item.target.den
-            ? 'pzf.gag.appetit'
-            : pick(['pzf.miam', 'pzf.merci']),
-        )
+        // Toute la pizza (4/4) : le gag du client se dit en entier.
+        if (item.target.num === item.target.den) resolveSuccess('pzf.gag.appetit', false)
+        else resolveSuccess(pick(['pzf.miam', 'pzf.merci']))
         return
       }
       const needed = neededParts(item.target, item.totalParts) ?? 0
@@ -829,7 +827,7 @@ export default function PizzeriaDesFractions() {
       setCutCheck(null)
       setPhase('aim')
     }
-    if (seqRef.current !== seq) return
+    // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
       const clip =
@@ -838,7 +836,7 @@ export default function PizzeriaDesFractions() {
           : item.kind === 'serve'
             ? 'pzf.indice.sers'
             : 'pzf.indice.etiquette'
-      void say(E(clip), { interrupt: false })
+      if (seqRef.current === seq) void say(E(clip), { interrupt: false })
     }
   }
 
@@ -873,6 +871,12 @@ export default function PizzeriaDesFractions() {
     setProgress(updated)
     void pset(STORE_KEY, updated)
     setScreen('end')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -1122,6 +1126,7 @@ export default function PizzeriaDesFractions() {
         ) : undefined
       }
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       <PzfStyles />
       {screen === 'menu' && renderMenu()}

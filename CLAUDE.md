@@ -23,7 +23,7 @@ Bible graphique (style, prompts IA, gabarits webp) : `art-direction.md` — à l
 - `pnpm dev` — serveur de dev
 - `pnpm build` — tsc -b + vite build (à vérifier avant tout commit)
 - `pnpm test` — vitest (moteur + logique des jeux)
-- `pnpm audio` — régénère les clips TTS depuis les corpus (`scripts/generate-audio.py`)
+- `pnpm audio` — régénère les clips TTS depuis les corpus (`scripts/generate-audio.py` ; ffmpeg requis pour rogner les silences)
 - `pnpm seo` — régénère les pages SEO statiques (aussi lancé par `pnpm build` ; Node ≥ 24)
 - `pnpm icons` — régénère les icônes PWA depuis `public/icons/icon.svg`
 

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry, numberToFrench } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, type Tuner } from '@/engine/adaptive'
 import { say, sfx } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -325,7 +325,14 @@ interface RunProps {
 }
 
 function Run({ tier, replayRef, onProgress, onEnd }: RunProps) {
-  const [order, setOrder] = useState<Order>(() => generateOrder(tier.id, MIN_TUNER_LEVEL, 0, []))
+  const tunerRef = useRef<Tuner | null>(null)
+  tunerRef.current ??= resumeTuner(`${META.id}:${tier.id}`, {
+    min: MIN_TUNER_LEVEL,
+    max: MAX_TUNER_LEVEL,
+  })
+  const [order, setOrder] = useState<Order>(() =>
+    generateOrder(tier.id, tunerRef.current?.level ?? MIN_TUNER_LEVEL, 0, []),
+  )
   const [board, setBoard] = useState<BoardState>({ bars: 0, cubes: 0 })
   const [selected, setSelected] = useState<'bar' | 'cube' | null>(null)
   const [phase, setPhase] = useState<Phase>('build')
@@ -341,8 +348,6 @@ function Run({ tier, replayRef, onProgress, onEnd }: RunProps) {
   const [stamp, setStamp] = useState(false)
   const [burstBase, setBurstBase] = useState(0)
 
-  const tunerRef = useRef<Tuner | null>(null)
-  tunerRef.current ??= new Tuner({ min: MIN_TUNER_LEVEL, max: MAX_TUNER_LEVEL })
   const firstTryRef = useRef(true)
   const failsRef = useRef(0)
   const firstTryCountRef = useRef(0)
@@ -499,7 +504,7 @@ function Run({ tier, replayRef, onProgress, onEnd }: RunProps) {
       void recordAttempt(tier.skill, wasFirst)
       setStamp(true)
       sfx('fanfare')
-      await say(C('fdn.livraison.bravo'), { interrupt: false })
+      await say(C('fdn.livraison.bravo'), { interrupt: false, brief: true })
       if (!aliveRef.current) return
       setFeedback('success')
       return

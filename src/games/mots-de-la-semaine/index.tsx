@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -226,7 +226,7 @@ export default function MotsDeLaSemaine() {
     const theme = THEMES_BY_ID.get(t)
     if (!theme) return
     preloadClips(theme.words.map((w) => wordClipId(w.slug)))
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL, start: 1 })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL, start: 1 })
     const targets = pickTargets(theme.words, ATTRAPE_REQUESTS)
     const first = targets[0]
     if (!first) return
@@ -290,7 +290,7 @@ export default function MotsDeLaSemaine() {
       if (wasFirst) setFirstTryCorrect((c) => c + 1)
       setPhase('success')
       sfx('magic')
-      void say(E('mds.bien-joue')).then(() => setOverlay('success'))
+      void say(E('mds.bien-joue'), { brief: true }).then(() => setOverlay('success'))
       return
     }
     sfx('wrong')
@@ -384,7 +384,7 @@ export default function MotsDeLaSemaine() {
       if (wasFirst) setFirstTryCorrect((c) => c + 1)
       setPhase('success')
       sfx('magic')
-      void say(E('mds.bien-range')).then(() => setOverlay('success'))
+      void say(E('mds.bien-range'), { brief: true }).then(() => setOverlay('success'))
       return
     }
     sfx('wrong')

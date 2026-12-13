@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -298,7 +298,8 @@ export default function LettreMagique() {
       a === 'formes' ? FORME_STROKES.map((s) => s.id) : (LETTER_FAMILIES[fam]?.strokes ?? [])
     const q = pickSessionStrokes(pool, TRACES_PER_RUN)
     if (q.length === 0) return
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    const progress = a === 'formes' ? a : `${a}:${fam}`
+    tunerRef.current = resumeTuner(`${META.id}:${progress}`, { min: 0, max: MAX_TUNER_LEVEL })
     announcedItemRef.current = -1
     spokenPalierRef.current = ''
     pointsRef.current = []

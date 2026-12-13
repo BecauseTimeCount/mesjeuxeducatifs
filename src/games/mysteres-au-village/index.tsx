@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -271,7 +271,7 @@ export default function MysteresAuVillage() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     usedRef.current = []
     setTier(t)
     setResolved(0)
@@ -346,7 +346,7 @@ export default function MysteresAuVillage() {
       setPlacedOnId(s.id)
       setPhase('done')
       sfx('magic')
-      void say(E('mav.trouve')).then(() => setOverlay('success'))
+      void say(E('mav.trouve'), { brief: true }).then(() => setOverlay('success'))
       return
     }
     // L'erreur enseigne : le personnage désigné à tort proteste et
@@ -370,9 +370,10 @@ export default function MysteresAuVillage() {
     setPhase('teach')
     try {
       await sayIds(story.phrase2.clips, seq)
-      if (seqRef.current === seq && failsRef.current >= 2 && !hint) {
+      // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
+      if (failsRef.current >= 2 && !hint) {
         setHint(true)
-        await say(E('mav.hint.etiquette'), { interrupt: false })
+        if (seqRef.current === seq) await say(E('mav.hint.etiquette'), { interrupt: false })
       }
     } finally {
       // Restauration INCONDITIONNELLE (anti soft-lock).
@@ -459,9 +460,9 @@ export default function MysteresAuVillage() {
     setPhase('teach')
     try {
       await sayIds([`mav.indice.${revealed}`, enquete.clueClips[revealed - 1]], seq)
-      if (seqRef.current === seq && failsRef.current >= 2 && !hint) {
+      if (failsRef.current >= 2 && !hint) {
         setHint(true)
-        await say(E('mav.hint.enquete'), { interrupt: false })
+        if (seqRef.current === seq) await say(E('mav.hint.enquete'), { interrupt: false })
       }
     } finally {
       setWhyBadgeId(null)
@@ -484,6 +485,12 @@ export default function MysteresAuVillage() {
     setRevealed(1)
     setEnquete(next)
     void speakEnqueteStart(next, false)
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -771,6 +778,7 @@ export default function MysteresAuVillage() {
         screen === 'play' ? <ProgressDots total={itemsPerRun(tier)} done={resolved} /> : undefined
       }
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       <MavStyles />
       {screen === 'menu' && renderMenu()}

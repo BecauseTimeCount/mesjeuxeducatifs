@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -468,7 +468,7 @@ export default function AtelierPixel() {
       void say(E('apx.consigne.libre'))
       return
     }
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${m}`, { min: 0, max: MAX_TUNER_LEVEL })
     setGridsDone(0)
     setFirstTryCorrect(0)
     setOverlay(null)

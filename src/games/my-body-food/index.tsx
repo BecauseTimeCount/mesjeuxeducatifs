@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -215,7 +215,7 @@ export default function MyBodyFood() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     setTier(t)
     setResolved(0)
     setFirstTryCorrect(0)
@@ -223,7 +223,7 @@ export default function MyBodyFood() {
     setResult(null)
     setNewUnlock(false)
     setScreen('play')
-    installItem(generateItem(t, 0))
+    installItem(generateItem(t, tunerRef.current.level))
   }
 
   const finishRun = (t: TierId): void => {
@@ -260,8 +260,8 @@ export default function MyBodyFood() {
     if (wasFirst) setFirstTryCorrect((c) => c + 1)
     setPhase('success')
     setBurst((b) => b + 1)
-    void say(E(item.kind === 'sort' ? 'mbf.bien-range' : 'mbf.bravo')).then(() =>
-      setOverlay('success'),
+    void say(E(item.kind === 'sort' ? 'mbf.bien-range' : 'mbf.bravo'), { brief: true }).then(
+      () => setOverlay('success'),
     )
   }
 

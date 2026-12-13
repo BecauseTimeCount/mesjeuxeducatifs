@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -333,10 +333,10 @@ export default function GrandHorloger() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     confirmHintRef.current = false
     usedKeysRef.current = []
-    const first = generateItem(t, 0, [], 0)
+    const first = generateItem(t, 0, [], tunerRef.current.level)
     usedKeysRef.current.push(itemKey(first))
     setTier(t)
     setResolved(0)
@@ -359,9 +359,9 @@ export default function GrandHorloger() {
     setPhase('success')
     setRevealTarget(true)
     sfx('magic')
-    // L'overlay attend la fin du clip et arrive INCONDITIONNELLEMENT :
-    // say() résout toujours, même interrompu.
-    void say(E('gho.bien-joue')).then(() => setOverlay('success'))
+    // L'overlay attend la fin de la phrase (brève) et arrive
+    // INCONDITIONNELLEMENT : say() résout toujours, même interrompu.
+    void say(E('gho.bien-joue'), { brief: true }).then(() => setOverlay('success'))
   }
 
   const fail = (): void => {
@@ -439,10 +439,10 @@ export default function GrandHorloger() {
       setTouched(false)
       setPhase('aim')
     }
-    if (seqRef.current !== seq) return
+    // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
-      void say(E('gho.indice'), { interrupt: false })
+      if (seqRef.current === seq) void say(E('gho.indice'), { interrupt: false })
     }
   }
 
@@ -470,6 +470,12 @@ export default function GrandHorloger() {
     setProgress(updated)
     void pset(STORE_KEY, updated)
     setScreen('end')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -876,6 +882,7 @@ export default function GrandHorloger() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       <GhoStyles />
       {screen === 'menu' && renderMenu()}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -298,7 +298,7 @@ export default function CollierDePerles() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     usedSigsRef.current = []
     setTier(t)
     setResolved(0)
@@ -307,7 +307,7 @@ export default function CollierDePerles() {
     setResult(null)
     setNewUnlock(false)
     setScreen('play')
-    setupItem(generateItem(t, [], 0))
+    setupItem(generateItem(t, [], tunerRef.current.level))
   }
 
   // ---------- Poser / retirer les perles ----------
@@ -375,7 +375,7 @@ export default function CollierDePerles() {
       if (wasFirst) setFirstTryCorrect((c) => c + 1)
       setPhase('success')
       sfx('magic')
-      void say(E('cdp.bravo')).then(() => setOverlay('success'))
+      void say(E('cdp.bravo'), { brief: true }).then(() => setOverlay('success'))
       return
     }
 
@@ -430,12 +430,13 @@ export default function CollierDePerles() {
       setSelected(null)
       setPhase('fill')
     }
-    if (seqRef.current !== seq) return
+    // Explication passée (⏭️) : l'indice s'affiche quand même, sans voix.
+    const skipped = seqRef.current !== seq
     if (failsRef.current >= 2 && !hint) {
       // Indice : le motif modèle pulse par groupes — la période devient visible.
       setHint(true)
-      void say(E('cdp.indice'), { interrupt: false })
-    } else {
+      if (!skipped) void say(E('cdp.indice'), { interrupt: false })
+    } else if (!skipped) {
       void say(E('cdp.reessaie'), { interrupt: false })
     }
   }
@@ -463,6 +464,12 @@ export default function CollierDePerles() {
     setProgress(updated)
     void pset(STORE_KEY, updated)
     setScreen('end')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const onOverlayDone = (): void => {
@@ -806,6 +813,7 @@ export default function CollierDePerles() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'sing' ? skipTeaching : undefined}
     >
       <CdpStyles />
       {screen === 'menu' && renderMenu()}

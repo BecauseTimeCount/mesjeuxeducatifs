@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { artUrl, decorFor } from '@/content/art.manifest'
 import { say, sfx, unlockAudio } from '@/engine/audio'
@@ -14,6 +14,12 @@ export interface GameShellProps {
   hud?: ReactNode
   /** Si fourni : bouton 🔊🔁 « réécouter la consigne » dans la barre */
   onReplayInstruction?: () => void
+  /**
+   * À fournir PENDANT une explication d'erreur qui verrouille le jeu : le
+   * bouton ⏭️ « passer » remplace alors 🔊🔁. La première explication d'une
+   * visite s'écoute en entier ; le bouton n'apparaît qu'à partir de la suivante.
+   */
+  onSkip?: () => void
   children: ReactNode
 }
 
@@ -24,9 +30,18 @@ const BREAK_CHECK_MS = 60_000
  * icône + titre, hud, réécoute), déblocage audio au premier pointerdown,
  * touchSession() au montage, et rituel de pause au-delà de ~15 min.
  */
-export function GameShell({ meta, hud, onReplayInstruction, children }: GameShellProps) {
+export function GameShell({ meta, hud, onReplayInstruction, onSkip, children }: GameShellProps) {
   const [breakOpen, setBreakOpen] = useState(false)
   const [decorUrl, setDecorUrl] = useState<string | null>(null)
+  /** Une explication est déjà allée à son terme pendant cette visite. */
+  const [explained, setExplained] = useState(false)
+  const explaining = onSkip !== undefined
+  const wasExplaining = useRef(false)
+
+  useEffect(() => {
+    if (wasExplaining.current && !explaining) setExplained(true)
+    wasExplaining.current = explaining
+  }, [explaining])
 
   useEffect(() => {
     touchSession()
@@ -99,7 +114,19 @@ export function GameShell({ meta, hud, onReplayInstruction, children }: GameShel
 
         <div className="flex shrink-0 items-center gap-2">
           {hud}
-          {onReplayInstruction && (
+          {onSkip && explained ? (
+            <button
+              type="button"
+              onClick={() => {
+                sfx('tap')
+                onSkip()
+              }}
+              aria-label="Passer l'explication"
+              className="tap-target animate-pop flex h-16 w-16 items-center justify-center rounded-full bg-white text-2xl shadow-card transition-transform active:scale-95"
+            >
+              <span aria-hidden="true">⏭️</span>
+            </button>
+          ) : onReplayInstruction && (
             <button
               type="button"
               onClick={() => {

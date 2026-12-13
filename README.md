@@ -197,7 +197,7 @@ pnpm install
 pnpm dev        # serveur de dev
 pnpm test       # 1117 tests (moteur + logique des jeux)
 pnpm build      # typecheck + pages SEO + build production (Node ≥ 24)
-pnpm audio      # régénère les clips TTS depuis les corpus (Python + edge-tts)
+pnpm audio      # régénère les clips TTS depuis les corpus (Python + edge-tts + ffmpeg)
 ```
 
 Ajouter un jeu : un dossier `src/games/<id>/` (composant + `logic.ts` pur testé +

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { numberEntry } from '@/content/numbers'
-import { Tuner } from '@/engine/adaptive'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pick } from '@/engine/rng'
 import { pget, pset } from '@/engine/storage'
@@ -344,11 +344,11 @@ export default function BoitesANombres() {
   // ---------- Déroulé d'une partie ----------
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     firstTryRef.current = true
     failsRef.current = 0
     const o = pick(OBJECTS)
-    const first = generateItem(t, 0)
+    const first = generateItem(t, tunerRef.current.level)
     setObj(o)
     setTier(t)
     setItem(first)
@@ -413,9 +413,9 @@ export default function BoitesANombres() {
     window.clearTimeout(whooshTimer.current)
     whooshTimer.current = window.setTimeout(() => sfx('whoosh'), 400)
     void (async () => {
-      // Le clip de l'écureuil joue EN ENTIER (l'overlay « Bravo ! » l'aurait
-      // tronqué), puis l'overlay arrive INCONDITIONNELLEMENT — jamais de blocage.
-      await say(E(pick(SUCCESS_CLIPS)))
+      // L'écureuil dit sa phrase brève jusqu'au bout (l'overlay « Bravo ! »
+      // l'aurait tronquée), puis l'overlay arrive INCONDITIONNELLEMENT.
+      await say(E(pick(SUCCESS_CLIPS)), { brief: true })
       await sleep(250)
       setOverlay('success')
     })()
@@ -504,29 +504,36 @@ export default function BoitesANombres() {
     const total = item.prefilled + added.length
     setPhase('counting')
     setCounted(0)
-    for (let i = 1; i <= total; i++) {
+    try {
+      for (let i = 1; i <= total; i++) {
+        if (seqRef.current !== seq) return
+        setCounted(i)
+        sfx('tap')
+        await say(numberEntry(i), { interrupt: i === 1 })
+      }
       if (seqRef.current !== seq) return
-      setCounted(i)
-      sfx('tap')
-      await say(numberEntry(i), { interrupt: i === 1 })
-    }
-    if (seqRef.current !== seq) return
-    await say(E('ban.recompte.ca-fait'), { interrupt: total === 0 })
-    if (seqRef.current !== seq) return
-    await say(numberEntry(total), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(E('ban.consigne.il-en-faut'), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(numberEntry(item.order), { interrupt: false })
-    if (item.tier === 2) {
+      await say(E('ban.recompte.ca-fait'), { interrupt: total === 0 })
       if (seqRef.current !== seq) return
-      await say(E('ban.consigne.en-tout'), { interrupt: false })
+      await say(numberEntry(total), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(E('ban.consigne.il-en-faut'), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(numberEntry(item.order), { interrupt: false })
+      if (item.tier === 2) {
+        if (seqRef.current !== seq) return
+        await say(E('ban.consigne.en-tout'), { interrupt: false })
+      }
+    } finally {
+      // Restauration INCONDITIONNELLE : le jeton seqRef n'annule que la suite
+      // audio. Sans elle, un recomptage interrompu (bouton ⏭️) laisserait la
+      // partie figée en « counting ».
+      setCounted(null)
+      setPhase('idle')
     }
-    if (seqRef.current !== seq) return
-    setCounted(null)
-    setPhase('idle')
+    // L'indice s'affiche même si le recomptage a été passé ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
+      if (seqRef.current !== seq) return
       void say(E(total < item.order ? 'ban.indice.manque' : 'ban.indice.trop'), {
         interrupt: false,
       })
@@ -542,23 +549,33 @@ export default function BoitesANombres() {
     setPhase('counting')
     setCounted(0)
     sfx('whoosh')
-    await sleep(500)
-    if (seqRef.current !== seq) return
-    for (let i = 1; i <= total; i++) {
+    try {
+      await sleep(500)
       if (seqRef.current !== seq) return
-      setCounted(i)
-      sfx('tap')
-      await say(numberEntry(i), { interrupt: i === 1 })
+      for (let i = 1; i <= total; i++) {
+        if (seqRef.current !== seq) return
+        setCounted(i)
+        sfx('tap')
+        await say(numberEntry(i), { interrupt: i === 1 })
+      }
+      if (seqRef.current !== seq) return
+      await say(E('ban.recompte.ca-fait'), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(numberEntry(total), { interrupt: false })
+      if (seqRef.current !== seq) return
+      await say(E('ban.flash.retape'), { interrupt: false })
+    } finally {
+      // Restauration INCONDITIONNELLE (recomptage interrompu compris) : tout
+      // est compté, l'enfant retape boîte ouverte.
+      setCounted(total)
+      setPhase('answer')
     }
-    if (seqRef.current !== seq) return
-    await say(E('ban.recompte.ca-fait'), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(numberEntry(total), { interrupt: false })
-    if (seqRef.current !== seq) return
-    await say(E('ban.flash.retape'), { interrupt: false })
-    if (seqRef.current !== seq) return
-    // counted reste à total : tout est compté, l'enfant retape boîte ouverte.
-    setPhase('answer')
+  }
+
+  /** Bouton ⏭️ : écourte le recomptage, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   /**
@@ -907,6 +924,7 @@ export default function BoitesANombres() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'counting' ? skipTeaching : undefined}
     >
       <BanStyles />
       {screen === 'menu' && renderMenu()}

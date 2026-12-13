@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
+import { loadTunerLevels } from '@/engine/adaptive'
 import { useProfiles } from '@/engine/profiles'
 import GamePage from '@/world/GamePage'
 import Hub from '@/world/Hub'
@@ -19,11 +20,18 @@ function LoadingMascot() {
 export default function App() {
   const ready = useProfiles((s) => s.ready)
   const hasProfile = useProfiles((s) => s.profiles.length > 0)
+  const activeId = useProfiles((s) => s.activeId)
   const init = useProfiles((s) => s.init)
 
   useEffect(() => {
     void init()
   }, [init])
+
+  // Niveaux de difficulté atteints par le profil actif : rechargés à chaque
+  // changement de profil, avant qu'une partie puisse démarrer (resumeTuner).
+  useEffect(() => {
+    if (ready) void loadTunerLevels()
+  }, [ready, activeId])
 
   if (!ready) return <LoadingMascot />
 

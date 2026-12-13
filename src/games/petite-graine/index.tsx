@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Tuner } from '@/engine/adaptive'
+import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
@@ -171,7 +171,7 @@ export default function PetiteGraine() {
   }
 
   const startRun = (t: TierId): void => {
-    tunerRef.current = new Tuner({ min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
     setTier(t)
     setResolved(0)
     setFirstTryCorrect(0)
@@ -179,7 +179,7 @@ export default function PetiteGraine() {
     setResult(null)
     setNewUnlock(false)
     setScreen('play')
-    installItem(generateItem(t, 0))
+    installItem(generateItem(t, tunerRef.current.level))
   }
 
   /** Résolution réussie d'un item : maîtrise + Tuner, UNE seule fois. */
@@ -193,7 +193,7 @@ export default function PetiteGraine() {
     setAnimKey((k) => k + 1)
     setBurst((b) => b + 1)
     sfx('magic')
-    void say(E(successClip)).then(() => setOverlay('success'))
+    void say(E(successClip), { brief: true }).then(() => setOverlay('success'))
   }
 
   /** Un essai raté : firstTry tombe, le compteur d'erreurs monte. */
@@ -258,35 +258,42 @@ export default function PetiteGraine() {
     if (!item) return
     const seq = ++seqRef.current
     setPhase('teach')
-    await say(E(item.kind === 'feed' ? 'pgr.besoins' : 'pgr.cycle'))
-    if (seqRef.current !== seq) return
+    try {
+      await say(E(item.kind === 'feed' ? 'pgr.besoins' : 'pgr.cycle'))
+      if (seqRef.current !== seq) return
 
-    if (item.kind === 'order') {
-      // L'ordre se rejoue : les étapes s'illuminent une à une, du début.
-      setOrderIndex(0)
-      for (const id of item.expected) {
-        setLitId(id)
-        await say(E(`pgr.etape.${id}`), { interrupt: false })
-        if (seqRef.current !== seq) {
-          setLitId(null)
-          return
-        }
-        await wait(250)
-        if (seqRef.current !== seq) {
-          setLitId(null)
-          return
+      if (item.kind === 'order') {
+        // L'ordre se rejoue : les étapes s'illuminent une à une, du début.
+        setOrderIndex(0)
+        for (const id of item.expected) {
+          setLitId(id)
+          await say(E(`pgr.etape.${id}`), { interrupt: false })
+          if (seqRef.current !== seq) return
+          await wait(250)
+          if (seqRef.current !== seq) return
         }
       }
+    } finally {
+      // Restauration INCONDITIONNELLE : le jeton seqRef n'annule que la suite
+      // audio. Sans elle, une explication interrompue (bouton ⏭️) laisserait
+      // la partie figée en « teach ».
       setLitId(null)
+      setPhase('idle')
     }
-
+    // L'indice s'affiche même si l'explication a été passée ; seule sa voix saute.
     if (failsRef.current >= 2 && !hint) {
       setHint(true)
+      if (seqRef.current !== seq) return
       await say(E(item.kind === 'feed' ? 'pgr.indice.feed' : 'pgr.indice.order'), {
         interrupt: false,
       })
     }
-    setPhase('idle')
+  }
+
+  /** Bouton ⏭️ : écourte l'explication, la main revient tout de suite à l'enfant. */
+  const skipTeaching = (): void => {
+    seqRef.current += 1
+    stopSpeech()
   }
 
   const advance = (): void => {
@@ -529,6 +536,7 @@ export default function PetiteGraine() {
       meta={META}
       hud={screen === 'play' ? <ProgressDots total={ITEMS_PER_RUN} done={resolved} /> : undefined}
       onReplayInstruction={replayInstruction}
+      onSkip={phase === 'teach' ? skipTeaching : undefined}
     >
       {screen === 'menu' && renderMenu()}
       {screen === 'play' && item && renderPlay(item)}
