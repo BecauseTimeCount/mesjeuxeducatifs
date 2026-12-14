@@ -24,7 +24,7 @@
     "idb-keyval": "^6.2.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0",
+    "react-router-dom": "^7.18.7",
     "three": "0.185.1",
     "zustand": "^5.0.5"
   },
@@ -41,17 +41,12 @@
     "@vitejs/plugin-react": "^4.5.0",
     "meshoptimizer": "^1.2.0",
     "playwright": "^1.63.0",
-    "sharp": "^0.34.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.8",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^1.0.0",
-    "vitest": "^3.2.0",
+    "vitest": "^4.1.12",
     "workbox-window": "^7.4.1"
-  },
-  "pnpm": {
-    "overrides": {
-      "sharp": "^0.34.0"
-    }
   }
 }
