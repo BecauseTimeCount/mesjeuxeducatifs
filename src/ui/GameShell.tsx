@@ -90,15 +90,16 @@ export function GameShell({ meta, hud, onReplayInstruction, onSkip, children }: 
           }}
         />
       )}
+      {/* Sous 520 px, barre compacte : sans elle, le bouton 🔊🔁 sort de l'écran des téléphones. */}
       <header className="flex items-center gap-2 px-3 py-2 sm:px-5 sm:py-3">
         <a
           href="#/"
           onClick={() => sfx('tap')}
           aria-label="Retour à mes jeux"
-          className="tap-target flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-base font-extrabold text-ink shadow-card transition-transform active:scale-95"
+          className="tap-target flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-4 text-base font-extrabold text-ink shadow-card transition-transform active:scale-95 max-[520px]:px-0"
         >
           <span aria-hidden="true" className="text-2xl">⬅️</span>
-          <span>Mes jeux</span>
+          <span className="max-[520px]:hidden">Mes jeux</span>
         </a>
 
         <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
@@ -109,7 +110,9 @@ export function GameShell({ meta, hud, onReplayInstruction, onSkip, children }: 
           >
             {meta.icon}
           </span>
-          <h1 className="truncate text-lg font-extrabold text-ink sm:text-xl">{meta.title}</h1>
+          <h1 className={`truncate text-lg font-extrabold text-ink sm:text-xl ${hud ? 'max-[520px]:sr-only' : ''}`}>
+            {meta.title}
+          </h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
