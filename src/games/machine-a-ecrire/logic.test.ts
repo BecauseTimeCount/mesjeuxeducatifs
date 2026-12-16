@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import corpus from './corpus.json'
 import {
   CONSONANTS,
+  DEFAULT_SAVE,
   DIGRAPHS,
   KEYBOARDS,
   REVIEW_MAX,
   REVIEW_QUEUE_CAP,
   RUN_LENGTH,
   TARGETS,
+  TIERS,
   TIER_SKILLS,
   VOWELS,
+  applyRunToSave,
   correctPrefixLen,
   findTarget,
   generateRun,
@@ -20,16 +23,17 @@ import {
   keyClipId,
   keyboardRows,
   nextExpected,
+  openEarnedTiers,
   pushReview,
+  soundOf,
+  soundsRight,
   starsFor,
   takeReview,
   targetClipId,
   validate,
   wordSlug,
-  type MaeTier,
+  type MaeTarget,
 } from './logic'
-
-const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
 
 // ============================================================
 // (a) Chaque item généré est RÉSOLUBLE
@@ -203,6 +207,44 @@ describe('validation', () => {
 })
 
 // ============================================================
+// Même son, autre écriture
+// ============================================================
+
+describe('même son, autre écriture', () => {
+  const bateau: MaeTarget = { word: 'bateau', graphemes: ['b', 'a', 't', 'eau'], kind: 'mot' }
+
+  it('soundOf rapproche les graphèmes qui se disent pareil, et eux seuls', () => {
+    expect(soundOf('eau')).toBe(soundOf('o'))
+    expect(soundOf('au')).toBe(soundOf('eau'))
+    expect(soundOf('ph')).toBe(soundOf('f'))
+    expect(soundOf('ou')).not.toBe(soundOf('o'))
+    expect(soundOf('on')).not.toBe(soundOf('an'))
+  })
+
+  it('sur un clavier, deux touches de même son n’ont jamais le même nombre de lettres', () => {
+    for (const tier of TIERS) {
+      for (const a of KEYBOARDS[tier]) {
+        for (const b of KEYBOARDS[tier]) {
+          if (a === b || soundOf(a) !== soundOf(b)) continue
+          expect(a.length, `palier ${tier} : « ${a} » et « ${b} »`).not.toBe(b.length)
+        }
+      }
+    }
+  })
+
+  it('soundsRight : le bon son, écrit autrement', () => {
+    expect(soundsRight(['b', 'a', 't', 'o'], bateau)).toBe(true)
+    expect(soundsRight(['b', 'a', 't', 'au'], bateau)).toBe(true)
+    // écriture exacte : ce n'est pas une erreur
+    expect(soundsRight(['b', 'a', 't', 'eau'], bateau)).toBe(false)
+    // un autre son, ou pas assez de touches
+    expect(soundsRight(['b', 'a', 't', 'ou'], bateau)).toBe(false)
+    expect(soundsRight(['p', 'a', 't', 'o'], bateau)).toBe(false)
+    expect(soundsRight(['b', 'a', 't'], bateau)).toBe(false)
+  })
+})
+
+// ============================================================
 // Génération procédurale d'une partie
 // ============================================================
 
@@ -307,6 +349,56 @@ describe('starsFor', () => {
     expect(starsFor(9, 10)).toBe(3)
     expect(starsFor(7, 10)).toBe(2)
     expect(starsFor(0, 0)).toBe(1)
+  })
+})
+
+// ============================================================
+// Sauvegarde + progression des paliers
+// ============================================================
+
+describe('progression des paliers', () => {
+  const last = TIERS.length - 1
+
+  it('≥ 2 étoiles ouvre le palier suivant, 1 étoile non', () => {
+    let save = applyRunToSave(DEFAULT_SAVE, 0, 1)
+    expect(save.unlockedTier).toBe(0)
+    save = applyRunToSave(save, 0, 2)
+    expect(save.unlockedTier).toBe(1)
+    expect(save.bestStars['0']).toBe(2)
+    expect(save.runs).toBe(2)
+  })
+
+  it('tous les paliers s’ouvrent à la suite, et le dernier ne déborde pas', () => {
+    let save = DEFAULT_SAVE
+    for (const tier of TIERS) {
+      expect(save.unlockedTier).toBe(tier)
+      save = applyRunToSave(save, tier, 3)
+    }
+    expect(save.unlockedTier).toBe(last)
+  })
+
+  it('rejouer un palier déjà réussi n’ouvre rien de plus et ne dégrade pas les étoiles', () => {
+    const save = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 1 } as const, unlockedTier: 1 }
+    const next = applyRunToSave(save, 0, 1)
+    expect(next.unlockedTier).toBe(1)
+    expect(next.bestStars).toEqual({ '0': 3, '1': 1 })
+  })
+
+  it('garde la file de révision', () => {
+    const save = { ...DEFAULT_SAVE, reviewQueue: { '0': ['a'] } }
+    expect(applyRunToSave(save, 0, 3).reviewQueue).toEqual({ '0': ['a'] })
+  })
+
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, réussi, ouvre le suivant', () => {
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2 } as const, unlockedTier: 2 }
+    expect(openEarnedTiers(before).unlockedTier).toBe(3)
+    expect(openEarnedTiers(before).bestStars).toEqual(before.bestStars)
+  })
+
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, pas encore réussi, reste à faire', () => {
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 1 } as const, unlockedTier: 2 }
+    expect(openEarnedTiers(before).unlockedTier).toBe(2)
+    expect(openEarnedTiers(DEFAULT_SAVE).unlockedTier).toBe(0)
   })
 })
 

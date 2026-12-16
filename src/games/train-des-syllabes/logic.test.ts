@@ -11,16 +11,19 @@ import {
   genFusion2,
   genFusion3,
   genItem,
+  genLecture,
   genPseudo,
   genScander,
   genSuppression,
   itemKey,
+  openEarnedTiers,
   pickDistractors,
   starsFor,
   t3Kinds,
   validateBuild,
   validateScander,
   type Item,
+  type ReadingBank,
   type Tier,
 } from './logic'
 import {
@@ -333,6 +336,78 @@ describe('génération T3b (suppression)', () => {
   })
 })
 
+describe('génération lecture (wagons muets)', () => {
+  const s = (g: string, say: string = g): Syllable => ({ g, say, clipId: `tds.syl.${sanitize(say)}` })
+  const w = (focus: string, ...syllables: Syllable[]) => {
+    const word = syllables.map((x) => x.g).join('')
+    return { word, emoji: '🚃', syllables, clipId: `tds.mot.${sanitize(word)}`, focus }
+  }
+  const bank: ReadingBank = {
+    words: [
+      w('oi', s('voi'), s('ture')),
+      w('oi', s('é'), s('toile')),
+      w('oi', s('mi'), s('roir')),
+      w('eau', s('ba'), s('teau')),
+      w('eau', s('cha'), s('peau')),
+      w('eau', s('cou'), s('teau')),
+    ],
+    traps: ['vou', 'von', 'tou', 'to', 'po', 'pou', 'ma', 'mai', 'lu', 'ro'].map((g) => s(g)),
+    skillId: 'fr.test',
+  }
+
+  it('pool résoluble, 2 pièges au niveau 0 et 3 ensuite, jamais un homophone', () => {
+    for (let i = 0; i < ITERATIONS; i++) {
+      const level = i % 2
+      const item = genLecture(bank, level, new Set())
+      expect(item.kind).toBe('lecture')
+      expect(item.skillId).toBe('fr.test')
+      expect(item.answer).toEqual(item.word.syllables)
+      expect(item.pool.length).toBe(item.answer.length + (level <= 0 ? 2 : 3))
+      checkBuildInvariants(item.answer, item.pool)
+    }
+  })
+
+  it('un piège commence toujours comme la syllabe du son travaillé (voi / vou, von)', () => {
+    const used = new Set(bank.words.filter((x) => x.word !== 'voiture').map((x) => x.word))
+    for (let i = 0; i < 50; i++) {
+      const { pool } = genLecture(bank, 0, used)
+      expect(pool.some((x) => x.g === 'vou' || x.g === 'von')).toBe(true)
+    }
+  })
+
+  it('les sons du palier alternent : aucun ne prend deux mots d’avance sur un autre', () => {
+    for (let i = 0; i < 50; i++) {
+      const used = new Set<string>()
+      const seen: Record<string, number> = { oi: 0, eau: 0 }
+      for (let k = 0; k < bank.words.length; k++) {
+        const { word } = genLecture(bank, 0, used)
+        expect(used.has(word.word)).toBe(false)
+        used.add(word.word)
+        seen[word.focus] += 1
+        expect(Math.abs(seen.oi - seen.eau)).toBeLessThanOrEqual(1)
+      }
+    }
+  })
+})
+
+describe('soundKey', () => {
+  it('deux graphies de même son ont la même clé', () => {
+    const same = [
+      ['teau', 'to', 'tau'], ['deau', 'do', 'dau'], ['peau', 'po'], ['seau', 'so'], ['beau', 'bo'],
+      ['ko', 'co'], ['pain', 'pin', 'pein'], ['fin', 'phin'], ['ten', 'tan'], ['pen', 'pan'],
+      ['lait', 'lé'], ['taine', 'teine'],
+    ]
+    for (const group of same) {
+      expect(new Set(group.map((say) => soundKey({ say }))).size, group.join(' / ')).toBe(1)
+    }
+  })
+
+  it('deux sons différents gardent des clés différentes', () => {
+    const different = ['to', 'tou', 'ton', 'toi', 'toin', 'tan', 'tin', 'té', 'tu', 'teu', 'tien', 'taine']
+    expect(new Set(different.map((say) => soundKey({ say }))).size).toBe(different.length)
+  })
+})
+
 describe('genItem + t3Kinds', () => {
   it('route chaque palier vers le bon type d’item', () => {
     expect(genItem(0, 0, new Set()).kind).toBe('scander')
@@ -425,6 +500,17 @@ describe('étoiles et progression', () => {
     save = applyRunToSave(save, 3, 3) // dernier palier : reste 3
     expect(save.unlockedTier).toBe(3)
     expect(save.runs).toBe(5)
+  })
+
+  it('openEarnedTiers : un dernier palier réussi avant l’ajout du suivant l’ouvre, sans rien perdre', () => {
+    const before = { bestStars: { '0': 3, '1': 2, '2': 2, '3': 0 } as const, unlockedTier: 2, runs: 12 }
+    expect(openEarnedTiers(before)).toEqual({ ...before, unlockedTier: 3 })
+  })
+
+  it('openEarnedTiers : un palier pas encore réussi reste à faire', () => {
+    const before = { bestStars: { '0': 3, '1': 1, '2': 0, '3': 0 } as const, unlockedTier: 1, runs: 4 }
+    expect(openEarnedTiers(before)).toEqual(before)
+    expect(openEarnedTiers(DEFAULT_SAVE)).toEqual(DEFAULT_SAVE)
   })
 
   it('applyRunToSave : ne dégrade jamais les meilleures étoiles', () => {

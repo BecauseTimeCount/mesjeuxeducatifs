@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
@@ -17,10 +17,13 @@ import {
 } from '@/ui'
 import corpus from './corpus.json'
 import {
+  DEFAULT_SAVE,
   KEYBOARDS,
   RUN_LENGTH,
+  TIERS,
   TIER_INFO,
   TIER_SKILLS,
+  applyRunToSave,
   correctPrefixLen,
   generateRun,
   isDigraphKey,
@@ -29,12 +32,14 @@ import {
   keyboardRows,
   keyClipId,
   nextExpected,
+  openEarnedTiers,
   pushReview,
   starsFor,
   takeReview,
   targetClipId,
   validate,
   type MaeRun,
+  type MaeSave,
   type MaeTarget,
   type MaeTier,
 } from './logic'
@@ -57,7 +62,6 @@ const META: GameMeta = GAMES_BY_ID.get('machine-a-ecrire') ?? {
 }
 
 const ACCENT = META.accent
-const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
 
 // ---------- Accès typé au corpus du jeu ----------
 
@@ -93,16 +97,7 @@ function keyEntry(g: string): CorpusEntry {
 
 // ---------- Persistance ----------
 
-interface MaeSave {
-  bestStars: Record<string, 0 | 1 | 2 | 3>
-  unlockedTier: number
-  runs: number
-  /** File de répétition espacée : mots ratés, par palier */
-  reviewQueue: Record<string, string[]>
-}
-
 const SAVE_KEY = 'game:machine-a-ecrire'
-const DEFAULT_SAVE: MaeSave = { bestStars: {}, unlockedTier: 0, runs: 0, reviewQueue: {} }
 
 type Phase = 'home' | 'play' | 'end'
 
@@ -120,14 +115,17 @@ export default function MachineAEcrire() {
   const [runId, setRunId] = useState(0)
   const [result, setResult] = useState<LevelResult | null>(null)
   const [done, setDone] = useState(0)
+  /** Explication d'erreur en cours : de quoi l'écourter (bouton ⏭️ du GameShell) */
+  const [skipExplain, setSkipExplain] = useState<(() => void) | null>(null)
   const replayRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     void pget<MaeSave>(SAVE_KEY).then((s) => {
       if (!s) return
-      const merged: MaeSave = { ...DEFAULT_SAVE, ...s }
+      const merged = openEarnedTiers({ ...DEFAULT_SAVE, ...s })
       saveRef.current = merged
       setSave(merged)
+      setTier(merged.unlockedTier as MaeTier)
     })
   }, [])
 
@@ -188,19 +186,11 @@ export default function MachineAEcrire() {
       const total = run.items.length
       const stars = starsFor(firstTryCorrect, total)
       const s = saveRef.current
-      const key = String(tier)
-      const best = s.bestStars[key] ?? 0
-      const next: MaeSave = {
-        ...s,
-        runs: s.runs + 1,
-        bestStars: { ...s.bestStars, [key]: stars > best ? stars : best },
-      }
-      const unlocks = stars >= 2 && tier < 3 && s.unlockedTier === tier
-      if (unlocks) next.unlockedTier = tier + 1
+      const next = applyRunToSave(s, tier, stars)
       commitSave(next)
       setResult({ gameId: META.id, stars, firstTryCorrect, total })
       setPhase('end')
-      if (unlocks) {
+      if (next.unlockedTier > s.unlockedTier) {
         window.setTimeout(() => {
           void say(uiEntry('ui.nouveau-niveau'))
         }, 2600)
@@ -213,11 +203,16 @@ export default function MachineAEcrire() {
     replayRef.current = fn
   }, [])
 
+  const registerSkip = useCallback((fn: (() => void) | null) => {
+    setSkipExplain(() => fn)
+  }, [])
+
   return (
     <GameShell
       meta={META}
       hud={phase === 'play' ? <ProgressDots total={RUN_LENGTH} done={done} /> : undefined}
       onReplayInstruction={phase === 'play' ? () => replayRef.current?.() : undefined}
+      onSkip={skipExplain ?? undefined}
     >
       {phase === 'home' && (
         <HomeScreen save={save} tier={tier} onSelectTier={selectTier} onPlay={() => startRun(tier)} />
@@ -231,6 +226,7 @@ export default function MachineAEcrire() {
           reviewCount={run.reviewCount}
           onProgress={setDone}
           registerReplay={registerReplay}
+          registerSkip={registerSkip}
           onFailWord={handleFailWord}
           onEnd={handleEnd}
         />
@@ -316,6 +312,8 @@ interface PlayScreenProps {
   reviewCount: number
   onProgress: (done: number) => void
   registerReplay: (fn: () => void) => void
+  /** Pendant une explication d'erreur : de quoi l'écourter ; null quand elle finit */
+  registerSkip: (fn: (() => void) | null) => void
   onFailWord: (word: string) => void
   onEnd: (firstTryCorrect: number) => void
 }
@@ -326,6 +324,7 @@ function PlayScreen({
   reviewCount,
   onProgress,
   registerReplay,
+  registerSkip,
   onFailWord,
   onEnd,
 }: PlayScreenProps) {
@@ -342,6 +341,7 @@ function PlayScreen({
   const firstTryRef = useRef(true)
   const firstTryCorrectRef = useRef(0)
   const aliveRef = useRef(true)
+  const skippedRef = useRef(false)
 
   const item = items[idx]
 
@@ -438,25 +438,33 @@ function PlayScreen({
     setShake(true)
     setFeedback('retry')
     const prefix = correctPrefixLen(typed, item)
-    await say(C('mae.reaction.tu-as-ecrit'))
-    for (const g of typed) {
-      if (!aliveRef.current) return
-      await say(keyEntry(g), { interrupt: false })
-    }
-    if (!aliveRef.current) return
-    await say(C('mae.reaction.moi-jai-dit'), { interrupt: false })
-    await say(cibleEntry(item), { interrupt: false })
-    if (!aliveRef.current) return
     const nextFails = fails + 1
-    if (nextFails === 2) {
-      await say(C('mae.reaction.indice'), { interrupt: false })
-      if (!aliveRef.current) return
+    const lines = [
+      C('mae.reaction.tu-as-ecrit'),
+      ...typed.map(keyEntry),
+      C('mae.reaction.moi-jai-dit'),
+      cibleEntry(item),
+    ]
+    if (nextFails === 2) lines.push(C('mae.reaction.indice'))
+    skippedRef.current = false
+    registerSkip(() => {
+      skippedRef.current = true
+      stopSpeech()
+    })
+    try {
+      for (const [i, line] of lines.entries()) {
+        if (!aliveRef.current || skippedRef.current) return
+        await say(line, { interrupt: i === 0 })
+      }
+    } finally {
+      // La main revient toujours à l'enfant, même si l'explication a été passée.
+      registerSkip(null)
+      setTyped(typed.slice(0, prefix))
+      setLocked(prefix)
+      setFails(nextFails)
+      setShake(false)
+      setBusy(false)
     }
-    setTyped(typed.slice(0, prefix))
-    setLocked(prefix)
-    setFails(nextFails)
-    setShake(false)
-    setBusy(false)
   }
 
   const advance = (): void => {

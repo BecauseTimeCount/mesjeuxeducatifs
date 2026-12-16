@@ -31,6 +31,7 @@ import {
   applyRunToSave,
   genItem,
   itemKey,
+  openEarnedTiers,
   starsFor,
   t3Kinds,
   validateBuild,
@@ -281,6 +282,7 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
       switch (it.kind) {
         case 'scander':
         case 'fusion':
+        case 'lecture':
           parts.push(entry('tds.jeu.ecoute'), wordEntry(it.word))
           break
         case 'pseudo':
@@ -333,7 +335,8 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
 
   function tapWagon(i: number): void {
     if (phase !== 'build' || built.includes(i)) return
-    void say(sylEntry(pool[i]))
+    // Lecture : les wagons se taisent jusqu'à la première erreur.
+    if (item.kind !== 'lecture' || !firstTryRef.current) void say(sylEntry(pool[i]))
     if (built.length >= answer.length) {
       sfx('tap')
       return
@@ -365,6 +368,8 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
     setReveal(true)
     setDeparting(true)
     sfx('whoosh')
+    // Lecture : après les syllabes lues une à une, le mot entier.
+    if (item.kind === 'lecture') void say(wordEntry(item.word), { brief: true })
     later(() => setFeedback('success'), 650)
   }
 
@@ -436,7 +441,9 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
     } else {
       // « Mais moi, j'ai dit : » + la cible (mot entier, ou syllabes attendues)
       const target: CorpusEntry[] =
-        item.kind === 'fusion' ? [wordEntry(item.word)] : item.answer.map(sylEntry)
+        item.kind === 'fusion' || item.kind === 'lecture'
+          ? [wordEntry(item.word)]
+          : item.answer.map(sylEntry)
       const parts = [entry('tds.fb.mais-dit'), ...target]
       if (showHint) parts.push(entry('tds.fb.indice'))
       void playSeq(parts)
@@ -653,11 +660,13 @@ export default function TrainDesSyllabes() {
     let alive = true
     void pget<SaveState>(SAVE_KEY).then((s) => {
       if (alive && s) {
-        setSave({
+        const merged = openEarnedTiers({
           ...DEFAULT_SAVE,
           ...s,
           bestStars: { ...DEFAULT_SAVE.bestStars, ...s.bestStars },
         })
+        setSave(merged)
+        setTier(merged.unlockedTier as Tier)
       }
     })
     return () => {

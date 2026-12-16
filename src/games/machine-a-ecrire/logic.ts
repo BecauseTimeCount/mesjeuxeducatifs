@@ -14,6 +14,8 @@
 import { pick, shuffle } from '@/engine/rng'
 
 export type MaeTier = 0 | 1 | 2 | 3
+export const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
+const LAST_TIER = TIERS.length - 1
 export type MaeKind = 'voyelle' | 'syllabe' | 'mot'
 
 export interface MaeTarget {
@@ -240,6 +242,39 @@ export function nextExpected(typed: readonly string[], target: MaeTarget): strin
 }
 
 // ------------------------------------------------------------
+// Même son, autre écriture
+// ------------------------------------------------------------
+
+/**
+ * Graphèmes qui se disent comme un autre, ou presque. À l'oreille seule,
+ * l'enfant ne peut pas trancher : c'est le nombre de lettres de chaque case
+ * qui le lui dit. Deux touches de même son n'ont donc jamais la même longueur
+ * sur un même clavier (testé).
+ */
+const SOUND_OF: Readonly<Record<string, string>> = {
+  eu: 'e',
+  au: 'o',
+  eau: 'o',
+  ai: 'é',
+  en: 'an',
+  ph: 'f',
+  ain: 'in',
+}
+
+export function soundOf(g: string): string {
+  return SOUND_OF[g] ?? g
+}
+
+/** true si la frappe se dit comme la cible mais s'écrit autrement (« bato » pour « bateau »). */
+export function soundsRight(typed: readonly string[], target: MaeTarget): boolean {
+  return (
+    typed.length === target.graphemes.length &&
+    !validate(typed, target) &&
+    typed.every((g, i) => soundOf(g) === soundOf(target.graphemes[i]))
+  )
+}
+
+// ------------------------------------------------------------
 // Génération d'une partie
 // ------------------------------------------------------------
 
@@ -307,4 +342,42 @@ export function starsFor(firstTryCorrect: number, total: number): 1 | 2 | 3 {
   if (ratio >= 0.9) return 3
   if (ratio >= 0.7) return 2
   return 1
+}
+
+// ------------------------------------------------------------
+// Sauvegarde + progression des paliers
+// ------------------------------------------------------------
+
+export interface MaeSave {
+  bestStars: Record<string, 0 | 1 | 2 | 3>
+  unlockedTier: number
+  runs: number
+  /** File de répétition espacée : mots ratés, par palier */
+  reviewQueue: Record<string, string[]>
+}
+
+export const DEFAULT_SAVE: MaeSave = { bestStars: {}, unlockedTier: 0, runs: 0, reviewQueue: {} }
+
+/**
+ * Ouvre le palier qui suit un palier réussi (≥ 2 ⭐). Vaut aussi pour une
+ * sauvegarde d'avant l'ajout d'un palier : l'enfant qui avait réussi le
+ * dernier d'alors trouve le nouveau ouvert.
+ */
+export function openEarnedTiers(save: MaeSave): MaeSave {
+  let unlockedTier = save.unlockedTier
+  while (unlockedTier < LAST_TIER && (save.bestStars[String(unlockedTier)] ?? 0) >= 2) {
+    unlockedTier += 1
+  }
+  return { ...save, unlockedTier }
+}
+
+/** Applique le résultat d'une partie : meilleures étoiles, déblocage, runs. */
+export function applyRunToSave(save: MaeSave, tier: MaeTier, stars: 1 | 2 | 3): MaeSave {
+  const key = String(tier)
+  const best = Math.max(save.bestStars[key] ?? 0, stars) as 0 | 1 | 2 | 3
+  return openEarnedTiers({
+    ...save,
+    runs: save.runs + 1,
+    bestStars: { ...save.bestStars, [key]: best },
+  })
 }

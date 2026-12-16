@@ -16,6 +16,7 @@ import {
   WORDS,
   sanitize,
   soundKey,
+  type ReadingWord,
   type Syllable,
   type Word,
 } from './words'
@@ -67,7 +68,16 @@ export interface SuppressionItem {
   skillId: string
 }
 
-export type Item = ScanderItem | FusionItem | PseudoItem | SuppressionItem
+/** Le mot s'entend, mais les wagons sont MUETS au premier essai : il faut les lire. */
+export interface LectureItem {
+  kind: 'lecture'
+  word: ReadingWord
+  answer: readonly Syllable[]
+  pool: readonly Syllable[]
+  skillId: string
+}
+
+export type Item = ScanderItem | FusionItem | PseudoItem | SuppressionItem | LectureItem
 
 /** Clé d'unicité d'un item dans une partie (jamais deux fois le même mot). */
 export function itemKey(item: Item): string {
@@ -97,19 +107,19 @@ function closeness(candidate: Syllable, answer: readonly Syllable[]): number {
  * identiques (ni en graphie, ni en SON — un homophone serait injuste).
  * `extraExcluded` : syllabes en plus à exclure (ex. la syllabe retirée,
  * déjà présente dans le pool comme piège volontaire).
+ * `from` : où les prendre (les paliers de lecture ont leurs propres pièges).
  */
 export function pickDistractors(
   answer: readonly Syllable[],
   count: number,
   extraExcluded: readonly Syllable[] = [],
+  from: readonly Syllable[] = DISTRACTOR_CANDIDATES,
 ): Syllable[] {
   const banned = [...answer, ...extraExcluded]
   const bannedG = new Set(banned.map((s) => s.g))
   const bannedSound = new Set(banned.map(soundKey))
 
-  const candidates = DISTRACTOR_CANDIDATES.filter(
-    (c) => !bannedG.has(c.g) && !bannedSound.has(soundKey(c)),
-  )
+  const candidates = from.filter((c) => !bannedG.has(c.g) && !bannedSound.has(soundKey(c)))
 
   // Tri par proximité avec un peu de hasard, puis on évite les doublons de son.
   const scored = shuffle(candidates)
@@ -239,6 +249,53 @@ export function t3Kinds(count: number = ITEMS_PER_RUN): ('pseudo' | 'suppression
   return shuffle(kinds)
 }
 
+/** La banque d'un palier de lecture : ses mots, et les syllabes qui servent de pièges. */
+export interface ReadingBank {
+  words: readonly ReadingWord[]
+  traps: readonly Syllable[]
+  skillId: string
+}
+
+/**
+ * Mots pas encore joués, pris dans les sons les moins vus depuis le début de
+ * la partie : une partie fait travailler tous les sons du palier.
+ */
+function readingChoices(
+  words: readonly ReadingWord[],
+  used: ReadonlySet<string>,
+): readonly ReadingWord[] {
+  const fresh = words.filter((w) => !used.has(w.word))
+  const pool = fresh.length > 0 ? fresh : words
+  const seen = (focus: string): number =>
+    words.filter((w) => w.focus === focus && used.has(w.word)).length
+  const least = Math.min(...pool.map((w) => seen(w.focus)))
+  return pool.filter((w) => seen(w.focus) === least)
+}
+
+/**
+ * Paliers de lecture : 2 pièges (niveau 0) ou 3 (niveau 1+). Le premier vise
+ * la syllabe du son travaillé (« vou » ou « von » face à « voi »), pour que la
+ * première lettre ne suffise pas à choisir.
+ */
+export function genLecture(
+  bank: ReadingBank,
+  level: number,
+  used: ReadonlySet<string>,
+): LectureItem {
+  const word = pick(readingChoices(bank.words, used))
+  const answer = word.syllables
+  const focusSyllables = answer.filter((s) => s.g.includes(word.focus))
+  const near = pickDistractors(focusSyllables, 1, answer, bank.traps)
+  const others = pickDistractors(answer, level <= 0 ? 1 : 2, near, bank.traps)
+  return {
+    kind: 'lecture',
+    word,
+    answer,
+    pool: shuffle([...answer, ...near, ...others]),
+    skillId: bank.skillId,
+  }
+}
+
 /** Génère l'item suivant d'une partie. `t3Kind` : sous-type imposé au palier 3. */
 export function genItem(
   tier: Tier,
@@ -299,15 +356,26 @@ export const DEFAULT_SAVE: SaveState = {
   runs: 0,
 }
 
+/**
+ * Ouvre le palier qui suit un palier réussi (≥ 2 ⭐). Vaut aussi pour une
+ * sauvegarde d'avant l'ajout d'un palier : l'enfant qui avait réussi le
+ * dernier d'alors trouve le nouveau ouvert.
+ */
+export function openEarnedTiers(save: SaveState): SaveState {
+  let unlockedTier = save.unlockedTier
+  while (unlockedTier < TIER_COUNT - 1 && (save.bestStars[String(unlockedTier)] ?? 0) >= 2) {
+    unlockedTier += 1
+  }
+  return { ...save, unlockedTier }
+}
+
 /** Applique le résultat d'une partie : meilleures étoiles, déblocage (≥2 ⭐), runs. */
 export function applyRunToSave(save: SaveState, tier: Tier, stars: 1 | 2 | 3): SaveState {
   const key = String(tier)
   const best = Math.max(save.bestStars[key] ?? 0, stars) as 0 | 1 | 2 | 3
-  const unlocked =
-    stars >= 2 ? Math.max(save.unlockedTier, Math.min(tier + 1, TIER_COUNT - 1)) : save.unlockedTier
-  return {
+  return openEarnedTiers({
+    ...save,
     bestStars: { ...save.bestStars, [key]: best },
-    unlockedTier: unlocked,
     runs: save.runs + 1,
-  }
+  })
 }

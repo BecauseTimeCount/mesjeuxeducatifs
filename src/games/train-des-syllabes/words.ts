@@ -29,6 +29,12 @@ export interface Word {
   clipId: string
 }
 
+/** Mot des paliers de lecture : il fait lire un son précis. */
+export interface ReadingWord extends Word {
+  /** Le son travaillé, tel qu'il s'écrit dans une des syllabes (« oi ») */
+  focus: string
+}
+
 const ACCENT_MAP: Readonly<Record<string, string>> = {
   à: 'a', â: 'a', ä: 'a',
   é: 'e', è: 'e', ê: 'e', ë: 'e',
@@ -141,20 +147,24 @@ export const LEXICON_KEYS: ReadonlySet<string> = new Set(WORDS.map((w) => saniti
 // ------------------------------------------------------------
 // Équivalences de SON entre graphies différentes : un distracteur
 // homophone d'une bonne syllabe serait injuste à l'oreille
-// (« ko » sonne comme « co »). Clés = sanitize(say).
+// (« ko » sonne comme « co »). Règles appliquées dans l'ordre à
+// sanitize(say) : sans accents, é et è se confondent, ce qui écarte
+// un piège de trop plutôt qu'un de moins.
 // ------------------------------------------------------------
-const HOMOPHONE_CANON: Readonly<Record<string, string>> = {
-  ko: 'co',
-  deau: 'do',
-  teau: 'to',
-  beau: 'bo',
-  lait: 'le',
-}
+const SOUND_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/eau|au/g, 'o'],
+  [/ph/g, 'f'],
+  [/qu|k/g, 'c'],
+  [/(?:ain|ein)(?![aeiouy])/g, 'in'],
+  [/ien(?![aeiouyn])/g, 'iin'],
+  [/en(?![aeiouyn])/g, 'an'],
+  [/ai|ei/g, 'e'],
+  [/[tdx]$/, ''],
+]
 
 /** Clé de SON d'une syllabe : deux syllabes de même clé sonnent pareil. */
-export function soundKey(s: Syllable): string {
-  const k = sanitize(s.say)
-  return HOMOPHONE_CANON[k] ?? k
+export function soundKey(s: Pick<Syllable, 'say'>): string {
+  return SOUND_RULES.reduce((k, [from, to]) => k.replace(from, to), sanitize(s.say))
 }
 
 // ------------------------------------------------------------
