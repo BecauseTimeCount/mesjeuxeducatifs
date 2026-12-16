@@ -1,22 +1,44 @@
 import { describe, expect, it } from 'vitest'
 import { SKILLS_BY_ID } from '@/content/skill-map'
+import { reopenTiers } from '@/engine/tiers'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
   applyRun,
   checkAnswer,
+  explain,
+  familyOf,
   FRESH_PROGRESS,
   generateItem,
+  isBoardDone,
   ITEMS_PER_RUN,
+  LEVEL_PLANS,
   MAX_TUNER_LEVEL,
+  maxLevel,
   neededPlacements,
+  startBoard,
   starsFor,
+  sumsOf,
+  tapBoard,
+  TIER_COUNT,
   TIER_SKILLS,
   TIER_SPECS,
 } from './logic'
-import type { CavItem, CavProgress, TierId } from './logic'
+import type {
+  Board,
+  CavItem,
+  CavProgress,
+  Family,
+  Frame,
+  HundredTier,
+  Piece,
+  SmallTier,
+  Sum,
+  TierId,
+} from './logic'
 
 const DRAWS = 200
-const ALL_TIERS: readonly TierId[] = [0, 1, 2, 3]
+/** Les paliers « jusqu'à 20 » ; ceux « jusqu'à 100 » ont leurs tests en bas. */
+const ALL_TIERS: readonly SmallTier[] = [0, 1, 2, 3]
 const ALL_LEVELS: readonly number[] = [0, MAX_TUNER_LEVEL]
 
 function draws(tier: TierId, level: number, n = DRAWS): CavItem[] {
@@ -32,6 +54,7 @@ function manualItem(partial: Partial<CavItem> & Pick<CavItem, 'answer'>): CavIte
     b: partial.answer - 1,
     main: partial.answer,
     skill: 'ma.cp.add10',
+    mode: 'move',
     ...partial,
   }
 }
@@ -262,9 +285,21 @@ describe('applyRun — progression et déblocage des paliers', () => {
     expect(p.runs).toBe(2)
   })
 
-  it('le dernier palier ne débloque rien au-delà de T3', () => {
-    const p = applyRun({ bestStars: {}, unlockedTier: 3, runs: 0 }, 3, 3)
-    expect(p.unlockedTier).toBe(3)
+  it('le dernier palier ne débloque rien au-delà de lui-même', () => {
+    const p = applyRun({ bestStars: {}, unlockedTier: 5, runs: 0 }, 5, 3)
+    expect(p.unlockedTier).toBe(TIER_COUNT - 1)
+  })
+
+  it('T4 puis T5 s’ouvrent à la suite des anciens paliers', () => {
+    const afterT3 = applyRun({ bestStars: { 2: 2 }, unlockedTier: 3, runs: 5 }, 3, 2)
+    expect(afterT3.unlockedTier).toBe(4)
+    expect(applyRun(afterT3, 4, 1).unlockedTier).toBe(4)
+    expect(applyRun(afterT3, 4, 2).unlockedTier).toBe(5)
+  })
+
+  it('un enfant qui avait déjà tout réussi trouve T4 ouvert, étoiles intactes', () => {
+    const old: CavProgress = { bestStars: { 0: 3, 1: 3, 2: 2, 3: 2 }, unlockedTier: 3, runs: 14 }
+    expect(reopenTiers(old, TIER_COUNT)).toEqual({ ...old, unlockedTier: 4 })
   })
 
   it('un déblocage déjà acquis ne régresse jamais', () => {
@@ -291,5 +326,257 @@ describe('cohérence avec le skill-map et le manifest', () => {
     // on ne valide l'égalité que si elle existe déjà.
     const meta = GAMES_BY_ID.get('calcul-aventure')
     if (meta) expect(meta.skills).toEqual([...TIER_SKILLS])
+  })
+})
+
+// ============================================================
+// T4 « Le saut de dizaine » et T5 « Dizaines et unités »
+// ============================================================
+
+const HUNDRED_TIERS: readonly HundredTier[] = [4, 5]
+const FAMILIES: readonly Family[] = [
+  'bridge-up',
+  'break-ten',
+  'bridge-down',
+  'units',
+  'tens',
+  'two-numbers',
+]
+
+function levelsOf(tier: TierId): number[] {
+  return Array.from({ length: maxLevel(tier) + 1 }, (_, l) => l)
+}
+
+function resultOf({ op, a, b }: Sum): number {
+  return op === 'add' ? a + b : a - b
+}
+
+/** Tous les calculs possibles de T4 et T5 (environ 4 000). Les boucles qui les
+ *  parcourent relèvent les anomalies et n'appellent `expect` qu'à la fin : un
+ *  `expect` par calcul prendrait plusieurs secondes. */
+const ALL_SUMS = FAMILIES.flatMap((f) => sumsOf(f, 99))
+
+function show({ op, a, b }: Sum): string {
+  return `${a} ${op === 'add' ? '+' : '-'} ${b}`
+}
+
+describe('familles de calcul jusqu’à 100', () => {
+  it('range les exemples du programme dans la bonne famille', () => {
+    expect(familyOf('add', 47, 8)).toBe('bridge-up')
+    expect(familyOf('sub', 50, 6)).toBe('break-ten')
+    expect(familyOf('sub', 52, 7)).toBe('bridge-down')
+    expect(familyOf('add', 32, 4)).toBe('units')
+    expect(familyOf('sub', 58, 5)).toBe('units')
+    expect(familyOf('sub', 76, 30)).toBe('tens')
+    expect(familyOf('add', 47, 20)).toBe('tens')
+    expect(familyOf('add', 47, 28)).toBe('two-numbers')
+  })
+
+  it('écarte ce qui ne s’entraîne pas ici', () => {
+    expect(familyOf('add', 47, 3)).toBeNull() // tombe pile
+    expect(familyOf('sub', 52, 2)).toBeNull()
+    expect(familyOf('add', 40, 8)).toBeNull() // se lit sans calculer
+    expect(familyOf('add', 37, 9)).toBeNull() // + 9 : autre procédure (+ 10 − 1)
+    expect(familyOf('add', 60, 50)).toBeNull() // dépasse 99
+    expect(familyOf('sub', 47, 28)).toBeNull() // deux retenues : pas au programme du CP
+    expect(familyOf('add', 7, 8)).toBeNull() // déjà travaillé à T2
+  })
+
+  it('chaque famille a de quoi varier, même à son cran le plus serré', () => {
+    for (const tier of HUNDRED_TIERS) {
+      for (const plan of LEVEL_PLANS[tier]) {
+        for (const { family } of plan.drills) {
+          const mains = new Set(sumsOf(family, plan.max).map((s) => (s.op === 'add' ? s.a + s.b : s.a)))
+          expect(mains.size).toBeGreaterThanOrEqual(4)
+        }
+      }
+    }
+  })
+
+  it('chaque famille se découvre en déplaçant ou en regardant avant le calcul de tête', () => {
+    for (const tier of HUNDRED_TIERS) {
+      const firstMode = new Map<Family, string>()
+      for (const plan of LEVEL_PLANS[tier]) {
+        for (const { family, mode } of plan.drills) {
+          if (!firstMode.has(family)) firstMode.set(family, mode)
+        }
+      }
+      // « units » (32 + 4) ne demande aucun geste nouveau : de tête tout de suite.
+      for (const [family, mode] of firstMode) expect(mode).toBe(family === 'units' ? 'mental' : 'move')
+    }
+  })
+})
+
+describe('generateItem — T4 et T5', () => {
+  it('résultat exact, entre 10 et 99, sous le plafond du cran, famille et mode du cran', () => {
+    for (const tier of HUNDRED_TIERS) {
+      for (const level of levelsOf(tier)) {
+        const plan = LEVEL_PLANS[tier][level]
+        for (const item of draws(tier, level)) {
+          expect(item.answer).toBe(resultOf(item))
+          expect(item.main).toBe(item.op === 'add' ? item.answer : item.a)
+          expect(item.answer).toBeGreaterThanOrEqual(10)
+          expect(item.main).toBeLessThanOrEqual(plan.max)
+          expect(item.family).toBe(familyOf(item.op, item.a, item.b))
+          expect(plan.drills).toContainEqual({ family: item.family, mode: item.mode })
+          expect(checkAnswer(item, String(item.answer))).toBe(true)
+          expect(neededPlacements(item)).toBe(0)
+        }
+      }
+    }
+  })
+
+  it('compétence : le passage de la dizaine en moins est du CE1, le reste du CP', () => {
+    for (const tier of HUNDRED_TIERS) {
+      for (const level of levelsOf(tier)) {
+        for (const item of draws(tier, level)) {
+          if (item.family === 'break-ten') expect(item.skill).toBe('ma.cp.calc.casser-dizaine')
+          else if (item.family === 'tens') expect(item.skill).toBe('ma.cp.calc.dizaines')
+          else if (item.family === 'two-numbers') expect(item.skill).toBe('ma.cp.calc.deux-nombres')
+          else if (item.op === 'add') expect(item.skill).toBe('ma.cp.calc.ajouter-unites')
+          else expect(item.skill).toBe('ma.ce1.calc.enlever-unites')
+        }
+      }
+    }
+  })
+
+  it('alterne les familles dès que le cran en propose plusieurs', () => {
+    for (const tier of HUNDRED_TIERS) {
+      for (const level of levelsOf(tier)) {
+        const { drills } = LEVEL_PLANS[tier][level]
+        let last = generateItem(tier, level)
+        for (let i = 0; i < 100; i++) {
+          const next = generateItem(tier, level, last.main, last.family)
+          expect(next.main).not.toBe(last.main)
+          if (drills.length > 1) expect(next.family).not.toBe(last.family)
+          last = next
+        }
+      }
+    }
+  })
+
+  it('T5 de tête : des sommes avec et sans nouvelle dizaine', () => {
+    const items = draws(5, 3).filter((i) => i.family === 'two-numbers')
+    const crosses = (i: CavItem): boolean => (i.a % 10) + (i.b % 10) >= 10
+    expect(items.some(crosses)).toBe(true)
+    expect(items.some((i) => !crosses(i))).toBe(true)
+  })
+
+  it('cran hors bornes ramené dans la liste', () => {
+    expect(maxLevel(0)).toBe(MAX_TUNER_LEVEL)
+    expect(maxLevel(4)).toBe(3)
+    for (let i = 0; i < 50; i++) {
+      expect(generateItem(4, -2).mode).toBe('move')
+      expect(generateItem(5, 99).mode).toBe('mental')
+    }
+  })
+})
+
+describe('tapBoard — le plateau de boîtes de dix', () => {
+  const inBasket = (b: Board): number => b.boxes * 10 + b.units
+  const toMove = (b: Board): number => b.moreBoxes * 10 + b.moreUnits
+
+  /** Joue jusqu'au bout en essayant d'abord la pièce `first`. */
+  function play(sum: Sum, first: Piece): { board: Board; events: string[]; lost: boolean } {
+    const second: Piece = first === 'box' ? 'unit' : 'box'
+    let board = startBoard(sum)
+    const events: string[] = []
+    let lost = false
+    while (!isBoardDone(board)) {
+      const move = tapBoard(sum.op, board, first) ?? tapBoard(sum.op, board, second)
+      if (!move || events.length > 30) throw new Error(`bloqué : ${show(sum)}`)
+      board = move.board
+      events.push(move.event)
+      // Rien ne se perd : ce qui entre au panier vient de la réserve, ce qui en sort va au singe.
+      const rest = sum.op === 'add' ? inBasket(board) + toMove(board) : inBasket(board) - toMove(board)
+      const least = Math.min(board.boxes, board.units, board.moreBoxes, board.moreUnits)
+      if (rest !== resultOf(sum) || least < 0) lost = true
+    }
+    return { board, events, lost }
+  }
+
+  it('mène toujours au bon résultat, quel que soit l’ordre des gestes', () => {
+    const wrong: string[] = []
+    for (const sum of ALL_SUMS) {
+      for (const first of ['box', 'unit'] as const) {
+        const { board, lost } = play(sum, first)
+        if (lost || board.units > 9 || inBasket(board) !== resultOf(sum)) wrong.push(show(sum))
+      }
+    }
+    expect(ALL_SUMS.length).toBeGreaterThan(3000)
+    expect(wrong).toEqual([])
+  })
+
+  it('47 + 8 : la boîte se ferme au troisième objet, il en reste cinq dehors', () => {
+    const { board, events } = play({ op: 'add', a: 47, b: 8 }, 'unit')
+    expect(events.indexOf('sealed')).toBe(2)
+    expect(board).toEqual({ boxes: 5, units: 5, moreBoxes: 0, moreUnits: 0 })
+  })
+
+  it('50 − 6 : il faut d’abord ouvrir une boîte, une seule', () => {
+    const start = startBoard({ op: 'sub', a: 50, b: 6 })
+    expect(tapBoard('sub', start, 'unit')).toBeNull()
+    const { events } = play({ op: 'sub', a: 50, b: 6 }, 'box')
+    expect(events[0]).toBe('opened')
+    expect(events.filter((e) => e === 'opened')).toHaveLength(1)
+  })
+
+  it('76 − 30 : le singe ne veut que des boîtes', () => {
+    const start = startBoard({ op: 'sub', a: 76, b: 30 })
+    expect(tapBoard('sub', start, 'unit')).toBeNull()
+    expect(play({ op: 'sub', a: 76, b: 30 }, 'box').events).toEqual(['moved', 'moved', 'moved'])
+  })
+
+  it('58 − 5 : pas besoin d’ouvrir une boîte, elle ne s’ouvre pas', () => {
+    const start = startBoard({ op: 'sub', a: 58, b: 5 })
+    expect(tapBoard('sub', start, 'box')).toBeNull()
+  })
+
+  it('une fois fini, plus rien ne bouge', () => {
+    for (const sum of [{ op: 'add', a: 47, b: 28 }, { op: 'sub', a: 52, b: 7 }] as const) {
+      const { board } = play(sum, 'unit')
+      expect(tapBoard(sum.op, board, 'box')).toBeNull()
+      expect(tapBoard(sum.op, board, 'unit')).toBeNull()
+    }
+  })
+})
+
+describe('explain — l’explication d’une erreur', () => {
+  const total = (f: Frame): number =>
+    (f.boxes + f.dimBoxes + f.goneBoxes) * 10 + f.units + f.dimUnits + f.goneUnits
+
+  it('chaque étape est une égalité juste, la dernière donne la réponse', () => {
+    // Chaque nombre dit doit avoir son clip « nombre.N ».
+    const sayable = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 100
+    const wrong = ALL_SUMS.filter((sum) => {
+      const steps = explain(sum)
+      const right = steps.every((s) => s.total === resultOf(s) && [s.a, s.b, s.total].every(sayable))
+      return steps.length < 2 || !right || steps[steps.length - 1].total !== resultOf(sum)
+    })
+    expect(wrong.map(show)).toEqual([])
+  })
+
+  it('les images montrent toujours tous les objets, et finissent sur le résultat', () => {
+    const wrong = ALL_SUMS.filter((sum) => {
+      const steps = explain(sum)
+      const main = sum.op === 'add' ? sum.a + sum.b : sum.a
+      const frames = steps.flatMap((s) => [s.before, s.after])
+      const complete = frames.every((f) => total(f) === main && Math.min(...Object.values(f)) >= 0)
+      const end = frames[frames.length - 1]
+      const ends = end.boxes * 10 + end.units === resultOf(sum) && end.dimBoxes + end.dimUnits === 0
+      return !complete || !ends
+    })
+    expect(wrong.map(show)).toEqual([])
+  })
+
+  it('suit les procédures du programme', () => {
+    const said = (sum: Sum): string[] => explain(sum).map((s) => `${show(s)} = ${s.total}`)
+    expect(said({ op: 'add', a: 47, b: 8 })).toEqual(['47 + 3 = 50', '50 + 5 = 55'])
+    expect(said({ op: 'sub', a: 50, b: 6 })).toEqual(['10 - 6 = 4', '40 + 4 = 44'])
+    expect(said({ op: 'sub', a: 52, b: 7 })).toEqual(['52 - 2 = 50', '50 - 5 = 45'])
+    expect(said({ op: 'add', a: 32, b: 4 })).toEqual(['2 + 4 = 6', '30 + 6 = 36'])
+    expect(said({ op: 'sub', a: 58, b: 5 })).toEqual(['8 - 5 = 3', '50 + 3 = 53'])
+    expect(said({ op: 'sub', a: 76, b: 30 })).toEqual(['70 - 30 = 40', '40 + 6 = 46'])
+    expect(said({ op: 'add', a: 47, b: 28 })).toEqual(['40 + 20 = 60', '7 + 8 = 15', '60 + 15 = 75'])
   })
 })

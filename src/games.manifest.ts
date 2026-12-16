@@ -254,7 +254,17 @@ export const GAMES: GameMeta[] = [
     icon: '🗺️',
     island: 'nombres',
     accent: '#3498db',
-    skills: ['ma.cp.add10', 'ma.cp.sous10', 'ma.cp.add20', 'ma.cp.sous20'],
+    skills: [
+      'ma.cp.add10',
+      'ma.cp.sous10',
+      'ma.cp.add20',
+      'ma.cp.sous20',
+      'ma.cp.calc.ajouter-unites',
+      'ma.cp.calc.casser-dizaine',
+      'ma.ce1.calc.enlever-unites',
+      'ma.cp.calc.dizaines',
+      'ma.cp.calc.deux-nombres',
+    ],
     status: 'v2',
   },
   {

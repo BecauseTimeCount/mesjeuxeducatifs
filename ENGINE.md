@@ -238,6 +238,18 @@ Dans un jeu : `tunerRef.current = resumeTuner(`${META.id}:${tier}`, { min, max }
 au début de `startRun`, et le PREMIER item se génère déjà avec
 `tunerRef.current.level`. Tests vitest exigés (`adaptive.test.ts`).
 
+### tiers.ts
+
+```ts
+// Ouvre le palier qui suit chaque palier réussi (≥ 2★). N'en referme jamais.
+export function reopenTiers<P extends TierProgress>(saved: P, tierCount: number): P
+```
+
+Dans un jeu, au chargement : `reopenTiers(stored ?? FRESH_PROGRESS, TIER_COUNT)`.
+Un enfant qui avait réussi l'ancien dernier palier trouve ainsi le nouveau
+ouvert, sans rien rejouer. Un palier s'ajoute toujours EN DERNIER : les étoiles
+sont enregistrées par numéro de palier. Tests vitest exigés (`tiers.test.ts`).
+
 ### session.ts
 
 ```ts

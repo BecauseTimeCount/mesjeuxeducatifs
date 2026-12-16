@@ -6,6 +6,7 @@ import { resumeTuner, Tuner } from '@/engine/adaptive'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
+import { reopenTiers } from '@/engine/tiers'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
@@ -18,24 +19,34 @@ import {
   ProgressDots,
   SpeakerButton,
 } from '@/ui'
+import { BoxScene, LessonCard, TenBox } from './BoxScene'
+import type { Lesson } from './BoxScene'
 import corpus from './corpus.json'
 import {
   applyRun,
   checkAnswer,
+  explain,
   FRESH_PROGRESS,
   generateItem,
+  isBoardDone,
+  isHundredTier,
   ITEMS_PER_RUN,
   MAX_TUNER_LEVEL,
+  maxLevel,
   neededPlacements,
+  startBoard,
   starsFor,
+  tapBoard,
+  TIER_COUNT,
   TIER_SKILLS,
 } from './logic'
-import type { CavItem, CavProgress, TierId } from './logic'
+import type { Board, CavItem, CavProgress, Lead, Piece, TierId } from './logic'
 
 // ============================================================
 // Calcul Aventure 🗺️ — refonte du QCM V1 : l'enfant MANIPULE
 // les objets (panier, singe, boîte de dix) puis PRODUIT le
-// résultat au NumPad. Concret → imagé → abstrait sur 4 paliers.
+// résultat au NumPad. Concret → imagé → abstrait sur 4 paliers,
+// puis de nouveau, jusqu'à 100, sur les deux derniers (BoxScene).
 // Un renard explorateur avance vers le trésor à chaque calcul.
 // ============================================================
 
@@ -85,7 +96,17 @@ const TIER_INFO: ReadonlyArray<{ emoji: string; name: string; sub: string }> = [
   { emoji: '🐒', name: 'Le singe chapardeur', sub: 'Soustractions jusqu’à 10' },
   { emoji: '📦', name: 'La boîte de dix', sub: 'Additions jusqu’à 20' },
   { emoji: '🧠', name: 'Le calcul de tête', sub: 'Plus et moins, jusqu’à 20' },
+  { emoji: '🦘', name: 'Le saut de dizaine', sub: 'Un petit nombre, jusqu’à\u00a0100' },
+  { emoji: '🧮', name: 'Dizaines et unités', sub: 'Deux grands nombres, jusqu’à\u00a0100' },
 ]
+
+/** Les phrases d'amorce des étapes d'une explication (T4 et T5). */
+const LEAD_CLIPS: Readonly<Record<Lead, string>> = {
+  fill: 'cav.feedback.remplit',
+  open: 'cav.feedback.ouvre',
+  boxes: 'cav.feedback.boites',
+  units: 'cav.feedback.seuls',
+}
 
 // ---------- Corpus local typé ----------
 
@@ -170,23 +191,6 @@ function AdventurePath({ resolved, stumble }: { resolved: number; stumble: boole
         )}
       </div>
     </div>
-  )
-}
-
-// ---------- La boîte de dix (T2) ----------
-
-function TenBox({ big = false }: { big?: boolean }) {
-  return (
-    <span
-      className={`animate-pop inline-flex items-center justify-center gap-0.5 rounded-bubble font-extrabold text-ink ${
-        big ? 'px-4 py-2 text-3xl' : 'px-3 py-1.5 text-2xl'
-      }`}
-      style={{ background: 'rgba(255, 201, 77, 0.45)', border: '3px solid var(--color-sun-deep)' }}
-      role="img"
-      aria-label="Une boîte de dix"
-    >
-      <span aria-hidden="true">✨</span>10
-    </span>
   )
 }
 
@@ -295,6 +299,10 @@ export default function CalculAventure() {
   const [overlay, setOverlay] = useState<'success' | 'retry' | null>(null)
   const [hint, setHint] = useState(false)
   const [counting, setCounting] = useState<CountingState | null>(null)
+  /** T4 et T5 : le plateau, quand il y a des objets à déplacer */
+  const [board, setBoard] = useState<Board | null>(null)
+  /** T4 et T5 : l'explication en cours */
+  const [lesson, setLesson] = useState<Lesson | null>(null)
   const [newUnlock, setNewUnlock] = useState(false)
   const [result, setResult] = useState<LevelResult | null>(null)
 
@@ -305,7 +313,8 @@ export default function CalculAventure() {
   const seqRef = useRef(0)
   const finishTimer = useRef<number | undefined>(undefined)
 
-  const manipDone = item !== null && placed.length >= neededPlacements(item)
+  const manipDone =
+    item !== null && (board ? isBoardDone(board) : placed.length >= neededPlacements(item))
   const numpadActive = phase === 'idle' && manipDone
 
   // Chargement de la progression + préchargement des clips
@@ -313,9 +322,9 @@ export default function CalculAventure() {
     let alive = true
     void pget<CavProgress>(STORE_KEY).then((stored) => {
       if (!alive) return
-      const prog = stored ?? { ...FRESH_PROGRESS }
+      const prog = reopenTiers(stored ?? FRESH_PROGRESS, TIER_COUNT)
       setProgress(prog)
-      setTier(Math.min(prog.unlockedTier, 3) as TierId)
+      setTier(prog.unlockedTier as TierId)
     })
     preloadClips([
       ...corpus.entries.map((e) => e.id),
@@ -333,7 +342,7 @@ export default function CalculAventure() {
   const speakConsigne = useCallback(async (it: CavItem, stageIdx: number): Promise<void> => {
     const seq = ++seqRef.current
     const obj = E(stageFor(stageIdx).clip)
-    if (it.tier === 3) {
+    if (it.mode === 'mental') {
       // « treize... moins... cinq. Combien ça fait ? Tape le résultat ! »
       await say(numberEntry(it.a))
       if (seqRef.current !== seq) return
@@ -358,7 +367,13 @@ export default function CalculAventure() {
       if (seqRef.current !== seq) return
       await say(obj, { interrupt: false })
       if (seqRef.current !== seq) return
-      await say(E('cav.consigne.donne'), { interrupt: false })
+      const ask =
+        it.mode === 'look'
+          ? 'cav.tape.reste'
+          : it.family === 'break-ten'
+            ? 'cav.consigne.ouvre'
+            : 'cav.consigne.donne'
+      await say(E(ask), { interrupt: false })
       return
     }
     // « Trois... coquillages... et encore... quatre ! Mets tout dans le panier... »
@@ -370,7 +385,13 @@ export default function CalculAventure() {
     if (seqRef.current !== seq) return
     await say(numberEntry(it.b), { interrupt: false })
     if (seqRef.current !== seq) return
-    await say(E(it.tier === 2 ? 'cav.consigne.boite' : 'cav.consigne.panier'), { interrupt: false })
+    const ask =
+      it.mode === 'look'
+        ? 'cav.consigne.tete'
+        : it.tier === 0
+          ? 'cav.consigne.panier'
+          : 'cav.consigne.boite'
+    await say(E(ask), { interrupt: false })
   }, [])
 
   const replayInstruction = useCallback((): void => {
@@ -402,13 +423,23 @@ export default function CalculAventure() {
 
   // ---------- Déroulé d'une partie ----------
 
+  /** T4 et T5 : pose le plateau s'il y a des objets à déplacer, charge les nombres à dire. */
+  const setUpBoxes = (it: CavItem): void => {
+    setLesson(null)
+    setBoard(isHundredTier(it.tier) && it.mode === 'move' ? startBoard(it) : null)
+    if (!isHundredTier(it.tier)) return
+    const said = explain(it).flatMap((s) => [s.a, s.b, s.total])
+    preloadClips([it.a, it.b, ...said].map((n) => numberEntry(n).id))
+  }
+
   const startRun = (t: TierId): void => {
-    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: MAX_TUNER_LEVEL })
+    tunerRef.current = resumeTuner(`${META.id}:${t}`, { min: 0, max: maxLevel(t) })
     firstTryRef.current = true
     failsRef.current = 0
     const first = generateItem(t, tunerRef.current.level)
     setTier(t)
     setItem(first)
+    setUpBoxes(first)
     setPlaced([])
     setValue('')
     setResolved(0)
@@ -442,6 +473,34 @@ export default function CalculAventure() {
       seqRef.current += 1
       void say(E('cav.boite.magique'))
     }
+  }
+
+  /** T4 et T5 : un appui sur une boîte ou sur les objets seuls. */
+  const tapPiece = (piece: Piece): void => {
+    if (!item || !board || phase !== 'idle') return
+    const move = tapBoard(item.op, board, piece)
+    if (!move) return
+    const { board: next, event } = move
+    setBoard(next)
+    sfx(event === 'moved' ? 'pop' : 'magic')
+    if (isBoardDone(next)) {
+      if (item.op === 'sub') sfx('coin')
+      void speakPlacementDone(item, event === 'sealed')
+      return
+    }
+    const short = item.op === 'sub' && next.units === 0 && next.moreBoxes === 0
+    const line =
+      event === 'sealed'
+        ? 'cav.boite.magique'
+        : event === 'opened'
+          ? 'cav.boite.ouverte'
+          : short
+            ? 'cav.boite.ouvre'
+            : null
+    if (line === null) return
+    // Même précaution que dans placeObject : le jeton annule la consigne en cours.
+    seqRef.current += 1
+    void say(E(line))
   }
 
   const onValidate = (): void => {
@@ -480,7 +539,7 @@ export default function CalculAventure() {
       finishTimer.current = window.setTimeout(() => finishRun(item.tier), 900)
       return
     }
-    const next = generateItem(item.tier, tunerRef.current.level, item.main)
+    const next = generateItem(item.tier, tunerRef.current.level, item.main, item.family)
     firstTryRef.current = true
     failsRef.current = 0
     setHint(false)
@@ -488,6 +547,7 @@ export default function CalculAventure() {
     setPlaced([])
     setValue('')
     setItem(next)
+    setUpBoxes(next)
     void speakConsigne(next, done)
   }
 
@@ -504,11 +564,8 @@ export default function CalculAventure() {
     setScreen('end')
   }
 
-  /** Feedback élaboratif : on aligne les objets (ou des points) et on compte. */
-  const runCounting = async (): Promise<void> => {
-    if (!item) return
-    const seq = ++seqRef.current
-    setPhase('counting')
+  /** T0 à T3 : on aligne les objets (ou des points) et on compte. */
+  const countAlong = async (item: CavItem, seq: number): Promise<void> => {
     const emoji = item.tier === 3 ? null : stageFor(resolved).obj
     const base: CountingState =
       item.op === 'sub'
@@ -520,41 +577,75 @@ export default function CalculAventure() {
             { shape: 'box', size: item.answer - 10, removed: 0, counted: 0, boxLit: false, total: item.answer, emoji }
           : { shape: 'plain', size: item.answer, removed: 0, counted: 0, boxLit: false, total: item.answer, emoji }
     setCounting(base)
-    try {
-      await say(E('cav.feedback.comptons'))
-      if (seqRef.current !== seq) return
+    await say(E('cav.feedback.comptons'))
+    if (seqRef.current !== seq) return
 
-      if (base.shape === 'box') {
-        // Surcomptage à partir de la boîte : « déjà dix... onze, douze... »
-        const lit = { ...base, boxLit: true }
-        setCounting(lit)
-        await say(E('cav.feedback.boite'), { interrupt: false })
-        for (let i = 1; i <= base.size; i++) {
-          if (seqRef.current !== seq) return
-          setCounting({ ...lit, counted: i })
-          sfx('tap')
-          await say(numberEntry(10 + i), { interrupt: false })
-        }
-      } else if (base.total <= 12) {
-        for (let i = 1; i <= base.total; i++) {
-          if (seqRef.current !== seq) return
-          setCounting({ ...base, counted: i })
-          sfx('tap')
-          await say(numberEntry(i), { interrupt: false })
-        }
-      } else {
-        setCounting({ ...base, counted: base.total })
+    if (base.shape === 'box') {
+      // Surcomptage à partir de la boîte : « déjà dix... onze, douze... »
+      const lit = { ...base, boxLit: true }
+      setCounting(lit)
+      await say(E('cav.feedback.boite'), { interrupt: false })
+      for (let i = 1; i <= base.size; i++) {
+        if (seqRef.current !== seq) return
+        setCounting({ ...lit, counted: i })
+        sfx('tap')
+        await say(numberEntry(10 + i), { interrupt: false })
       }
-      if (seqRef.current !== seq) return
-      await say(E('cav.feedback.ca-fait'), { interrupt: false })
-      if (seqRef.current !== seq) return
-      await say(numberEntry(item.answer), { interrupt: false })
-      if (seqRef.current !== seq) return
-      await say(E('cav.feedback.atoi'), { interrupt: false })
+    } else if (base.total <= 12) {
+      for (let i = 1; i <= base.total; i++) {
+        if (seqRef.current !== seq) return
+        setCounting({ ...base, counted: i })
+        sfx('tap')
+        await say(numberEntry(i), { interrupt: false })
+      }
+    } else {
+      setCounting({ ...base, counted: base.total })
+    }
+    if (seqRef.current !== seq) return
+    await say(E('cav.feedback.ca-fait'), { interrupt: false })
+    if (seqRef.current !== seq) return
+    await say(numberEntry(item.answer), { interrupt: false })
+    if (seqRef.current !== seq) return
+    await say(E('cav.feedback.atoi'), { interrupt: false })
+  }
+
+  /** T4 et T5 : la procédure de l'école sur les boîtes de dix, une égalité à la fois. */
+  const teachWithBoxes = async (item: CavItem, seq: number): Promise<void> => {
+    const steps = explain(item)
+    let first = true
+    /** Dit une phrase ; false si l'enfant a passé l'explication entre-temps. */
+    const tell = async (entry: CorpusEntry): Promise<boolean> => {
+      await say(entry, { interrupt: first })
+      first = false
+      return seqRef.current === seq
+    }
+    for (const [index, s] of steps.entries()) {
+      setLesson({ steps, index, solved: false })
+      if (s.lead && !(await tell(E(LEAD_CLIPS[s.lead])))) return
+      // « …cinquante. Plus cinq… » : un résultat qu'on vient de dire n'est pas répété.
+      if (steps[index - 1]?.total !== s.a && !(await tell(numberEntry(s.a)))) return
+      if (!(await tell(E(s.op === 'add' ? 'cav.op.plus' : 'cav.op.moins')))) return
+      if (!(await tell(numberEntry(s.b)))) return
+      setLesson({ steps, index, solved: true })
+      sfx('pop')
+      if (index === steps.length - 1 && !(await tell(E('cav.feedback.ca-fait')))) return
+      if (!(await tell(numberEntry(s.total)))) return
+    }
+    await tell(E('cav.feedback.atoi'))
+  }
+
+  /** Feedback élaboratif : montrer et dire POURQUOI, puis rendre la main. */
+  const runCounting = async (): Promise<void> => {
+    if (!item) return
+    const seq = ++seqRef.current
+    setPhase('counting')
+    try {
+      await (isHundredTier(item.tier) ? teachWithBoxes(item, seq) : countAlong(item, seq))
     } finally {
       // Restauration INCONDITIONNELLE : le jeton seqRef n'annule que la
       // suite audio, jamais le retour en phase 'idle' (sinon soft-lock).
       setCounting(null)
+      setLesson(null)
       setPhase('idle')
     }
     // Indice automatique après 2 échecs consécutifs : le NumPad brille
@@ -784,8 +875,9 @@ export default function CalculAventure() {
 
   const renderPlay = (it: CavItem): ReactNode => {
     const stage = stageFor(resolved)
+    const hundred = isHundredTier(it.tier)
     const instruction =
-      it.tier === 3
+      it.mode === 'mental'
         ? 'Combien ça fait ?'
         : manipDone
           ? it.op === 'sub'
@@ -793,7 +885,7 @@ export default function CalculAventure() {
             : 'Tape combien ça fait !'
           : it.tier === 0
             ? 'Mets tout dans le panier !'
-            : it.tier === 1
+            : it.op === 'sub'
               ? 'Donne au singe ce qu’il chipe !'
               : 'Remplis le panier : dix font une boîte !'
     return (
@@ -806,16 +898,30 @@ export default function CalculAventure() {
               <span aria-hidden="true">{stage.decor} </span>
               {instruction}
             </p>
-            {it.tier === 3
-              ? renderMentalScene(it)
-              : it.op === 'sub'
-                ? renderSubScene(it, stage)
-                : renderAddScene(it, stage)}
+            {lesson ? (
+              <LessonCard lesson={lesson} emoji={stage.obj} />
+            ) : it.mode === 'mental' ? (
+              renderMentalScene(it)
+            ) : hundred ? (
+              <BoxScene
+                item={it}
+                board={board ?? startBoard(it)}
+                emoji={stage.obj}
+                onTap={board && phase === 'idle' ? tapPiece : undefined}
+              />
+            ) : it.op === 'sub' ? (
+              renderSubScene(it, stage)
+            ) : (
+              renderAddScene(it, stage)
+            )}
             {counting && <CountingCard counting={counting} />}
           </div>
 
           {/* Le NumPad : ne s'active que quand la manipulation est finie */}
-          <div className="flex w-full max-w-md flex-col items-center gap-2 md:flex-1">
+          <div
+            // T4 et T5 sur téléphone : sans lui, la manipulation et l'explication tiennent à l'écran.
+            className={`flex w-full max-w-md flex-col items-center gap-2 md:flex-1 ${hundred && (!manipDone || lesson) ? 'max-md:hidden' : ''}`}
+          >
             <div
               aria-disabled={!numpadActive}
               className={`w-full max-w-xs rounded-card ${numpadActive ? '' : 'pointer-events-none opacity-40'} ${
