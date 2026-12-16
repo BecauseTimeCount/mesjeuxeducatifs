@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reopenTiers } from '@/engine/tiers'
 import corpus from './corpus.json'
 import {
   CONSONANTS,
@@ -24,7 +25,6 @@ import {
   keyClipId,
   keyboardRows,
   nextExpected,
-  openEarnedTiers,
   pushReview,
   soundOf,
   soundsRight,
@@ -431,14 +431,13 @@ describe('progression des paliers', () => {
   it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, réussi, ouvre le suivant', () => {
     // Les 4 paliers d'origine, tous réussis avant l'arrivée des sons complexes
     const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 2 } as const, unlockedTier: 3 }
-    expect(openEarnedTiers(before).unlockedTier).toBe(4)
-    expect(openEarnedTiers(before).bestStars).toEqual(before.bestStars)
+    expect(reopenTiers(before, TIERS.length)).toEqual({ ...before, unlockedTier: 4 })
   })
 
   it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, pas encore réussi, reste à faire', () => {
     const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 1 } as const, unlockedTier: 3 }
-    expect(openEarnedTiers(before).unlockedTier).toBe(3)
-    expect(openEarnedTiers(DEFAULT_SAVE).unlockedTier).toBe(0)
+    expect(reopenTiers(before, TIERS.length)).toEqual(before)
+    expect(reopenTiers(DEFAULT_SAVE, TIERS.length)).toEqual(DEFAULT_SAVE)
   })
 })
 

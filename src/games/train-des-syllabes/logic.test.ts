@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reopenTiers } from '@/engine/tiers'
 import corpus from './corpus.json'
 import {
   DEFAULT_SAVE,
@@ -18,7 +19,6 @@ import {
   genScander,
   genSuppression,
   itemKey,
-  openEarnedTiers,
   pickDistractors,
   starsFor,
   t3Kinds,
@@ -548,16 +548,16 @@ describe('étoiles et progression', () => {
     expect(save.runs).toBe(8)
   })
 
-  it('openEarnedTiers : un dernier palier réussi avant l’ajout du suivant l’ouvre, sans rien perdre', () => {
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, réussi, ouvre le suivant', () => {
     // Les 4 paliers d'origine, tous réussis avant l'arrivée des sons complexes
     const before = { bestStars: { '0': 3, '1': 2, '2': 2, '3': 2 } as const, unlockedTier: 3, runs: 12 }
-    expect(openEarnedTiers(before)).toEqual({ ...before, unlockedTier: 4 })
+    expect(reopenTiers(before, TIER_COUNT)).toEqual({ ...before, unlockedTier: 4 })
   })
 
-  it('openEarnedTiers : un palier pas encore réussi reste à faire', () => {
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, pas encore réussi, reste à faire', () => {
     const before = { bestStars: { '0': 3, '1': 2, '2': 3, '3': 1 } as const, unlockedTier: 3, runs: 14 }
-    expect(openEarnedTiers(before)).toEqual(before)
-    expect(openEarnedTiers(DEFAULT_SAVE)).toEqual(DEFAULT_SAVE)
+    expect(reopenTiers(before, TIER_COUNT)).toEqual(before)
+    expect(reopenTiers(DEFAULT_SAVE, TIER_COUNT)).toEqual(DEFAULT_SAVE)
   })
 
   it('applyRunToSave : ne dégrade jamais les meilleures étoiles', () => {

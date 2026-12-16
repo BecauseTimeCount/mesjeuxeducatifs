@@ -12,10 +12,10 @@
 // ============================================================
 
 import { pick, shuffle } from '@/engine/rng'
+import { reopenTiers } from '@/engine/tiers'
 
 export type MaeTier = 0 | 1 | 2 | 3 | 4 | 5 | 6
 export const TIERS: readonly MaeTier[] = [0, 1, 2, 3, 4, 5, 6]
-const LAST_TIER = TIERS.length - 1
 export type MaeKind = 'voyelle' | 'syllabe' | 'mot'
 
 export interface MaeTarget {
@@ -510,26 +510,14 @@ export interface MaeSave {
 
 export const DEFAULT_SAVE: MaeSave = { bestStars: {}, unlockedTier: 0, runs: 0, reviewQueue: {} }
 
-/**
- * Ouvre le palier qui suit un palier réussi (≥ 2 ⭐). Vaut aussi pour une
- * sauvegarde d'avant l'ajout d'un palier : l'enfant qui avait réussi le
- * dernier d'alors trouve le nouveau ouvert.
- */
-export function openEarnedTiers(save: MaeSave): MaeSave {
-  let unlockedTier = save.unlockedTier
-  while (unlockedTier < LAST_TIER && (save.bestStars[String(unlockedTier)] ?? 0) >= 2) {
-    unlockedTier += 1
-  }
-  return { ...save, unlockedTier }
-}
-
 /** Applique le résultat d'une partie : meilleures étoiles, déblocage, runs. */
 export function applyRunToSave(save: MaeSave, tier: MaeTier, stars: 1 | 2 | 3): MaeSave {
   const key = String(tier)
   const best = Math.max(save.bestStars[key] ?? 0, stars) as 0 | 1 | 2 | 3
-  return openEarnedTiers({
+  const next = {
     ...save,
     runs: save.runs + 1,
     bestStars: { ...save.bestStars, [key]: best },
-  })
+  }
+  return reopenTiers(next, TIERS.length)
 }

@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
+import { reopenTiers } from '@/engine/tiers'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
@@ -29,10 +30,10 @@ import corpusJson from './corpus.json'
 import {
   DEFAULT_SAVE,
   ITEMS_PER_RUN,
+  TIER_COUNT,
   applyRunToSave,
   genItem,
   itemKey,
-  openEarnedTiers,
   starsFor,
   t3Kinds,
   validateBuild,
@@ -684,11 +685,12 @@ export default function TrainDesSyllabes() {
     let alive = true
     void pget<SaveState>(SAVE_KEY).then((s) => {
       if (alive && s) {
-        const merged = openEarnedTiers({
+        const saved = {
           ...DEFAULT_SAVE,
           ...s,
           bestStars: { ...DEFAULT_SAVE.bestStars, ...s.bestStars },
-        })
+        }
+        const merged = reopenTiers(saved, TIER_COUNT)
         setSave(merged)
         setTier(merged.unlockedTier as Tier)
       }

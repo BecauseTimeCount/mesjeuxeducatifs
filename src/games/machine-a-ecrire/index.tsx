@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
+import { reopenTiers } from '@/engine/tiers'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
@@ -33,7 +34,6 @@ import {
   keyboardRows,
   keyClipId,
   nextExpected,
-  openEarnedTiers,
   pushReview,
   soundsRight,
   starsFor,
@@ -124,7 +124,7 @@ export default function MachineAEcrire() {
   useEffect(() => {
     void pget<MaeSave>(SAVE_KEY).then((s) => {
       if (!s) return
-      const merged = openEarnedTiers({ ...DEFAULT_SAVE, ...s })
+      const merged = reopenTiers({ ...DEFAULT_SAVE, ...s }, TIERS.length)
       saveRef.current = merged
       setSave(merged)
       setTier(merged.unlockedTier as MaeTier)

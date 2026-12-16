@@ -12,6 +12,7 @@
 // ============================================================
 
 import { pick, randInt, shuffle } from '@/engine/rng'
+import { reopenTiers } from '@/engine/tiers'
 import {
   DISTRACTOR_CANDIDATES,
   LEXICON_KEYS,
@@ -364,26 +365,14 @@ export const DEFAULT_SAVE: SaveState = {
   runs: 0,
 }
 
-/**
- * Ouvre le palier qui suit un palier réussi (≥ 2 ⭐). Vaut aussi pour une
- * sauvegarde d'avant l'ajout d'un palier : l'enfant qui avait réussi le
- * dernier d'alors trouve le nouveau ouvert.
- */
-export function openEarnedTiers(save: SaveState): SaveState {
-  let unlockedTier = save.unlockedTier
-  while (unlockedTier < TIER_COUNT - 1 && (save.bestStars[String(unlockedTier)] ?? 0) >= 2) {
-    unlockedTier += 1
-  }
-  return { ...save, unlockedTier }
-}
-
 /** Applique le résultat d'une partie : meilleures étoiles, déblocage (≥2 ⭐), runs. */
 export function applyRunToSave(save: SaveState, tier: Tier, stars: 1 | 2 | 3): SaveState {
   const key = String(tier)
   const best = Math.max(save.bestStars[key] ?? 0, stars) as 0 | 1 | 2 | 3
-  return openEarnedTiers({
+  const next = {
     ...save,
     bestStars: { ...save.bestStars, [key]: best },
     runs: save.runs + 1,
-  })
+  }
+  return reopenTiers(next, TIER_COUNT)
 }
