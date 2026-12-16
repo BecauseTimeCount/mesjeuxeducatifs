@@ -27,6 +27,16 @@
       "voice": "eloise"
     },
     {
+      "id": "cav.niveau.4",
+      "text": "Le saut de dizaine : une boîte se ferme, une boîte s’ouvre, et tu calcules jusqu’à cent !",
+      "voice": "eloise"
+    },
+    {
+      "id": "cav.niveau.5",
+      "text": "Dizaines et unités : les boîtes avec les boîtes, les objets avec les objets !",
+      "voice": "eloise"
+    },
+    {
       "id": "cav.consigne.et-encore",
       "text": "Et encore...",
       "voice": "denise"
@@ -49,6 +59,11 @@
     {
       "id": "cav.consigne.donne",
       "text": "Donne-les-lui, puis tape combien il en reste !",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.consigne.ouvre",
+      "text": "Ouvre une boîte et donne-les-lui, puis tape combien il en reste !",
       "voice": "denise"
     },
     {
@@ -87,6 +102,16 @@
       "voice": "henri"
     },
     {
+      "id": "cav.boite.ouvre",
+      "text": "Il en manque ! Ouvre une boîte !",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.boite.ouverte",
+      "text": "Et hop ! Une boîte, c’est dix !",
+      "voice": "henri"
+    },
+    {
       "id": "cav.singe.merci",
       "text": "Hi hi hi ! Merci !",
       "voice": "henri"
@@ -104,6 +129,26 @@
     {
       "id": "cav.feedback.boite",
       "text": "La boîte en a déjà dix...",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.feedback.remplit",
+      "text": "On remplit la boîte...",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.feedback.ouvre",
+      "text": "On ouvre une boîte...",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.feedback.boites",
+      "text": "Les boîtes de dix...",
+      "voice": "denise"
+    },
+    {
+      "id": "cav.feedback.seuls",
+      "text": "Les objets tout seuls...",
       "voice": "denise"
     },
     {
