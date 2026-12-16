@@ -1,0 +1,255 @@
+{
+  "voice-default": "denise",
+  "entries": [
+    {
+      "id": "par.intro",
+      "text": "Bienvenue au Port aux Radeaux ! Les animaux veulent traverser le lagon. Choisis ton niveau, puis appuie sur Jouer !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.niveau.0",
+      "text": "Le chantier : pose les planches pour construire le radeau demandé !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.niveau.1",
+      "text": "Le lagon : appelle juste ce qu’il faut de passagers ! Ce sont les tables de deux, de cinq et de dix.",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.niveau.2",
+      "text": "La grande baie : ce sont les tables de trois et de quatre !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.niveau.3",
+      "text": "La haute mer : ce sont les tables de six, sept, huit et neuf !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.niveau.4",
+      "text": "Le ponton bondé : trouve combien de planches il faut pour embarquer tout le monde !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.fanions",
+      "text": "Chaque calcul réussi du premier coup hisse un fanion. Remplis tout le tableau !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.fanions.tous",
+      "text": "Bravo ! Tous les fanions sont hissés !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.consigne.construis",
+      "text": "Construis un radeau de...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.consigne.appelle",
+      "text": "Combien de passagers vas-tu appeler ?",
+      "voice": "denise"
+    },
+    {
+      "id": "par.consigne.ponton",
+      "text": "Sur le ponton, ils sont...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.consigne.chaque",
+      "text": "Chaque planche a...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.consigne.combien",
+      "text": "Combien de planches faut-il ?",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.1",
+      "text": "Une fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.2",
+      "text": "Deux fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.3",
+      "text": "Trois fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.4",
+      "text": "Quatre fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.5",
+      "text": "Cinq fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.6",
+      "text": "Six fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.7",
+      "text": "Sept fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.8",
+      "text": "Huit fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.9",
+      "text": "Neuf fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.fois.10",
+      "text": "Dix fois...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.1",
+      "text": "une place.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.2",
+      "text": "deux places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.3",
+      "text": "trois places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.4",
+      "text": "quatre places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.5",
+      "text": "cinq places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.6",
+      "text": "six places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.7",
+      "text": "sept places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.8",
+      "text": "huit places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.9",
+      "text": "neuf places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.places.10",
+      "text": "dix places.",
+      "voice": "denise"
+    },
+    {
+      "id": "par.bravo",
+      "text": "Complet ! Larguez les amarres !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.outil.retourne",
+      "text": "Ton radeau est dans l’autre sens. Il a autant de places !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.outil.tourne",
+      "text": "On tourne le radeau. Il y a toujours autant de places !",
+      "voice": "denise"
+    },
+    {
+      "id": "par.outil.coupe",
+      "text": "On coupe le radeau : cinq planches d’abord, et le reste ensuite !",
+      "voice": "denise"
+    },
+    {
+      "id": "par.outil.plus",
+      "text": "Plus...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.erreur.vides",
+      "text": "Il reste des places vides !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.erreur.trop",
+      "text": "Il y a trop de passagers !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.erreur.quai",
+      "text": "Il reste des passagers sur le ponton !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.erreur.pareilles",
+      "text": "Toutes les planches doivent être pareilles !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.erreur.planches",
+      "text": "Compte bien les planches !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.erreur.places",
+      "text": "Compte bien les places de la planche !",
+      "voice": "henri"
+    },
+    {
+      "id": "par.regarde",
+      "text": "Regarde...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.comptons",
+      "text": "On compte les places !",
+      "voice": "denise"
+    },
+    {
+      "id": "par.il-en-faut",
+      "text": "Il en faut...",
+      "voice": "denise"
+    },
+    {
+      "id": "par.a-toi",
+      "text": "À toi !",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.indice",
+      "text": "Je t’aide ! Il en faut...",
+      "voice": "eloise"
+    },
+    {
+      "id": "par.modele",
+      "text": "Je t’aide ! Pose tes planches sur les pointillés.",
+      "voice": "eloise"
+    }
+  ]
+}

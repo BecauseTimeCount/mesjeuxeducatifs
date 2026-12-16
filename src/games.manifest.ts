@@ -103,6 +103,8 @@ export const V2_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> =
   'atelier-formes': lazy(() => import('@/games/atelier-formes')),
   'metre-magique': lazy(() => import('@/games/metre-magique')),
   'regles-du-village': lazy(() => import('@/games/regles-du-village')),
+  // ---- « 2e phase » : vers le CE1 ----
+  'port-aux-radeaux': lazy(() => import('@/games/port-aux-radeaux')),
 }
 
 export const GAMES: GameMeta[] = [
@@ -566,6 +568,24 @@ export const GAMES: GameMeta[] = [
     island: 'sentiments',
     accent: '#f06292',
     skills: ['emc.cp.regles', 'emc.cp.entraide'],
+    status: 'v2',
+  },
+
+  // ============= JEUX V2 — « 2e PHASE » (vers le CE1) =============
+  {
+    id: 'port-aux-radeaux',
+    title: 'Le Port aux Radeaux',
+    tagline: 'Multiplie les places pour que tout le monde embarque !',
+    icon: '⛵',
+    island: 'nombres',
+    accent: '#e85d4a',
+    skills: [
+      'ma.cp.mult.fois',
+      'ma.ce1.mult.tables-2-5-10',
+      'ma.ce1.mult.tables-3-4',
+      'ma.ce1.mult.tables-6-9',
+      'ma.ce1.mult.facteur-manquant',
+    ],
     status: 'v2',
   },
 
