@@ -281,7 +281,9 @@ export function shuffle<T>(arr: readonly T[]): T[]
 <GameShell meta={GameMeta} hud={ReactNode?} onReplayInstruction={(() => void)?} onSkip={(() => void)?}>…</GameShell>
 
 <BigButton onClick variant?='primary'|'soft'|'accent' accent?=string disabled? className?>…</BigButton>
-<NumPad value={string} onChange={(v: string) => void} onValidate={() => void} maxLen?={number} />
+// compact : chiffres sur deux rangées, 204 px de haut au lieu de 372 (scène et pavé
+// visibles ensemble sur téléphone).
+<NumPad value={string} onChange={(v: string) => void} onValidate={() => void} maxLen?={number} compact?={boolean} />
 <Mascot mood?='idle'|'happy'|'cheer'|'thinking' size?={number} />   // Plume 🦜
 <SpeakerButton entry={CorpusEntry} autoPlay?={boolean} size?='md'|'lg' />
 <FeedbackOverlay kind={'success'|'retry'|null} message?={string} onDone={() => void} />
@@ -338,7 +340,7 @@ Chaque jeu déclare `src/games/<id>/corpus.json` :
 - ids : `^[a-z0-9][a-z0-9.-]*$`, préfixés par le jeu (`tds.`, `rp.`, `gdx.`,
   `fdn.`, `mae.`, `ptm.`, phase 2 : `chl.`, `mfo.`, `bsc.`, `cav.`, `bma.`,
   `rlu.`, `ban.`, phase 3 : `gho.`, `cdp.`, `apx.`, `mav.`, `mds.`, `eng.`,
-  `lde.`, `oda.`, phase 4 : `flx.`, `lma.`, `pzf.`) ; clips communs :
+  `lde.`, `oda.`, phase 4 : `flx.`, `lma.`, `pzf.`, CE1 : `par.`) ; clips communs :
   préfixe `ui.` (corpus-common.json),
   nombres : `nombre.0` à `nombre.100` (via `numberEntry()` de
   `src/content/numbers.ts`).

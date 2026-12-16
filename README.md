@@ -1,6 +1,6 @@
 # Mes Jeux Éducatifs — L'Archipel
 
-**24 jeux pour apprendre à lire, compter et raisonner, de la Grande Section au CE1.
+**40 jeux pour apprendre à lire, compter et raisonner, de la Grande Section au CE1.
 100 % gratuits, zéro pub, zéro compte, zéro tracking, hors ligne — et alignés sur les
 programmes officiels 2025 de l'Éducation nationale.**
 
@@ -60,7 +60,7 @@ comme par les payants (qui veulent des comptes) — parce que ce site n'a rien �
 Chaque choix de conception s'appuie sur les programmes officiels et la recherche :
 
 - **Programmes 2025** (BO n°41 du 31 octobre 2024, en vigueur depuis la rentrée 2025) :
-  les 110 compétences de la carte reprennent les libellés officiels — approche graphémique
+  les 115 compétences de la carte reprennent les libellés officiels — approche graphémique
   stricte au CP, attendus annuels et périodes P1-P5, 10 problèmes par semaine avec
   modélisation en barres (méthode de Singapour), nouveau domaine « motifs organisés » en
   maternelle (pré-algèbre), cibles de fluence chiffrées, fractions précoces au CE1.
@@ -127,6 +127,9 @@ Chaque choix de conception s'appuie sur les programmes officiels et la recherche
 - **📦 Les Boîtes à Nombres** — subitizing, dénombrement, comparaison.
 - **🍕 La Pizzeria des Fractions** — coupe en parts égales, sers « la moitié » (et
   découvre que c'est 2 parts sur 4), lis les étiquettes 1/2 et 3/4 (CE1 2025).
+- **⛵ Le Port aux Radeaux** — la multiplication : construis un radeau de « 3 fois 4 »
+  places, appelle le bon nombre de passagers (tables de 1 à 10), puis trouve combien de
+  planches il faut. Chaque calcul réussi hisse un fanion sur la table de Pythagore (CE1).
 
 ### L'Île des Robots — logique et petits programmes
 
@@ -176,7 +179,7 @@ et L'Atelier des Couleurs n'ont pas encore de refonte et restent servis tels que
 
 - **Vite + React 19 + TypeScript strict + Tailwind 4** — un moteur commun (audio,
   profils, maîtrise, répétition espacée Leitner, difficulté adaptative, scheduler du
-  parcours du jour) écrit une fois et partagé par les 24 jeux.
+  parcours du jour) écrit une fois et partagé par les 40 jeux.
 - **1 117 tests** (vitest) : la logique de chaque jeu est pure et testée — générateurs
   procéduraux avec validateurs (solvabilité prouvée par BFS, unicité des solutions,
   distracteurs jamais ambigus). Plus jamais d'item impossible.

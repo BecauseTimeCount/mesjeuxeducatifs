@@ -17,12 +17,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PUB = resolve(ROOT, 'public')
 const SITE = 'https://jeux.becausetimecounts.fr/'
 
-const { GAMES, ISLANDS_BY_ID } = await import('../src/games.manifest.ts')
+const { V2_GAMES: V2, ISLANDS_BY_ID } = await import('../src/games.manifest.ts')
 const { SKILL_MAP, SKILLS_BY_ID, DOMAIN_LABELS, LEVEL_LABELS } = await import(
   '../src/content/skill-map.ts'
 )
 
-const V2 = GAMES.filter((g) => g.status === 'v2')
 const slug = (skillId) => skillId.replaceAll('.', '-')
 const esc = (s) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
