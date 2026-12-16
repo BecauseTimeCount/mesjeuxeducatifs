@@ -5,6 +5,7 @@ import {
   DEFAULT_SAVE,
   DIGRAPHS,
   KEYBOARDS,
+  NEW_GRAPHEMES,
   REVIEW_MAX,
   REVIEW_QUEUE_CAP,
   RUN_LENGTH,
@@ -32,7 +33,6 @@ import {
   targetClipId,
   validate,
   wordSlug,
-  type MaeTarget,
 } from './logic'
 
 // ============================================================
@@ -80,6 +80,8 @@ describe('banques de cibles — résolubilité', () => {
 // ============================================================
 // (b) Contraintes propres à chaque palier
 // ============================================================
+
+const COMPLEX_TIERS = [4, 5, 6] as const
 
 describe('contraintes des paliers', () => {
   it('T0 : exactement les 6 voyelles, 1 grapheme chacune', () => {
@@ -133,17 +135,40 @@ describe('contraintes des paliers', () => {
     }
   })
 
+  it('T4 à T6 : mots de 1 à 6 graphèmes, un son nouveau dans chacun, et un emoji', () => {
+    for (const tier of COMPLEX_TIERS) {
+      for (const t of TARGETS[tier]) {
+        expect(t.kind).toBe('mot')
+        expect(t.graphemes.length).toBeLessThanOrEqual(6)
+        expect(t.graphemes.some((g) => NEW_GRAPHEMES[tier].includes(g)), `${t.word} : son nouveau attendu`).toBe(true)
+        expect(t.emoji, `${t.word} : emoji indice de sens`).toBeTruthy()
+      }
+    }
+  })
+
+  it('T4 à T6 : au moins 6 mots pour chaque son nouveau', () => {
+    for (const tier of COMPLEX_TIERS) {
+      for (const g of NEW_GRAPHEMES[tier]) {
+        const words = TARGETS[tier].filter((t) => t.graphemes.includes(g))
+        expect(words.length, `palier ${tier} : « ${g} »`).toBeGreaterThanOrEqual(6)
+      }
+    }
+  })
+
   it('chaque palier déclare au moins une compétence du jeu', () => {
     for (const tier of TIERS) {
       expect(TIER_SKILLS[tier].length).toBeGreaterThan(0)
     }
   })
 
-  it('claviers : T0 = 6 voyelles, T1 = 15, T2/T3 = 20 touches uniques', () => {
+  it('claviers : T0 = 6 voyelles, T1 = 15, T2/T3 = 20, T4 à T6 = 24 à 29 touches uniques', () => {
     expect(KEYBOARDS[0]).toHaveLength(6)
     expect(KEYBOARDS[1]).toHaveLength(15)
     expect(KEYBOARDS[2]).toHaveLength(20)
     expect(KEYBOARDS[3]).toEqual(KEYBOARDS[2])
+    expect(KEYBOARDS[4]).toHaveLength(24)
+    expect(KEYBOARDS[5]).toHaveLength(27)
+    expect(KEYBOARDS[6]).toHaveLength(29)
     for (const tier of TIERS) {
       expect(new Set(KEYBOARDS[tier]).size).toBe(KEYBOARDS[tier].length)
     }
@@ -211,7 +236,8 @@ describe('validation', () => {
 // ============================================================
 
 describe('même son, autre écriture', () => {
-  const bateau: MaeTarget = { word: 'bateau', graphemes: ['b', 'a', 't', 'eau'], kind: 'mot' }
+  const bateau = findTarget(5, 'bateau')
+  if (!bateau) throw new Error('cible « bateau » absente du palier 5')
 
   it('soundOf rapproche les graphèmes qui se disent pareil, et eux seuls', () => {
     expect(soundOf('eau')).toBe(soundOf('o'))
@@ -273,8 +299,8 @@ describe('generateRun', () => {
     }
   })
 
-  it('pas de doublon quand la banque est assez grande (paliers 1-3)', () => {
-    for (const tier of [1, 2, 3] as const) {
+  it('pas de doublon quand la banque est assez grande (paliers 1-6)', () => {
+    for (const tier of [1, 2, 3, ...COMPLEX_TIERS] as const) {
       for (let i = 0; i < 50; i++) {
         const { items } = generateRun(tier)
         expect(new Set(items.map((t) => t.word)).size).toBe(items.length)
@@ -288,6 +314,19 @@ describe('generateRun', () => {
     expect(reviewCount).toBe(REVIEW_MAX)
     expect(items).toHaveLength(RUN_LENGTH)
     expect(items.slice(0, 3).map((t) => t.word)).toEqual(['mouton', 'lapin', 'vache'])
+  })
+
+  it('T4 à T6 : une partie fait écrire tous les sons nouveaux, même avec 3 révisions du même son', () => {
+    for (const tier of COMPLEX_TIERS) {
+      const sameSound = TARGETS[tier].filter((t) => t.graphemes.includes(NEW_GRAPHEMES[tier][0]))
+      const review = sameSound.slice(0, REVIEW_MAX).map((t) => t.word)
+      for (let i = 0; i < 100; i++) {
+        const { items } = generateRun(tier, i % 2 === 0 ? [] : review)
+        for (const g of NEW_GRAPHEMES[tier]) {
+          expect(items.some((t) => t.graphemes.includes(g)), `palier ${tier} : « ${g} »`).toBe(true)
+        }
+      }
+    }
   })
 
   it('les mots de révision inconnus du palier sont ignorés', () => {
@@ -390,14 +429,15 @@ describe('progression des paliers', () => {
   })
 
   it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, réussi, ouvre le suivant', () => {
-    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2 } as const, unlockedTier: 2 }
-    expect(openEarnedTiers(before).unlockedTier).toBe(3)
+    // Les 4 paliers d'origine, tous réussis avant l'arrivée des sons complexes
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 2 } as const, unlockedTier: 3 }
+    expect(openEarnedTiers(before).unlockedTier).toBe(4)
     expect(openEarnedTiers(before).bestStars).toEqual(before.bestStars)
   })
 
   it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, pas encore réussi, reste à faire', () => {
-    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 1 } as const, unlockedTier: 2 }
-    expect(openEarnedTiers(before).unlockedTier).toBe(2)
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 1 } as const, unlockedTier: 3 }
+    expect(openEarnedTiers(before).unlockedTier).toBe(3)
     expect(openEarnedTiers(DEFAULT_SAVE).unlockedTier).toBe(0)
   })
 })
@@ -446,17 +486,11 @@ describe('cohérence corpus', () => {
   it('consignes, paliers et réactions attendus présents', () => {
     const required = [
       'mae.consigne.intro',
-      'mae.consigne.t0',
-      'mae.consigne.t1',
-      'mae.consigne.t2',
-      'mae.consigne.t3',
       'mae.consigne.verrouille',
-      'mae.palier.t0',
-      'mae.palier.t1',
-      'mae.palier.t2',
-      'mae.palier.t3',
+      ...TIERS.flatMap((t) => [`mae.consigne.t${t}`, `mae.palier.t${t}`]),
       'mae.reaction.tu-as-ecrit',
       'mae.reaction.moi-jai-dit',
+      'mae.reaction.autre-ecriture',
       'mae.reaction.revision',
       'mae.reaction.indice',
     ]

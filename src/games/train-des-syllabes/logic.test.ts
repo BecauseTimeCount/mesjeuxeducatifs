@@ -5,8 +5,10 @@ import {
   ITEMS_PER_RUN,
   SKILL_DECODAGE,
   SKILL_FUSION,
+  SKILLS_LECTURE,
   SKILL_SCANDER,
   SKILL_SUPPRESSION,
+  TIER_COUNT,
   applyRunToSave,
   genFusion2,
   genFusion3,
@@ -23,15 +25,18 @@ import {
   validateBuild,
   validateScander,
   type Item,
-  type ReadingBank,
   type Tier,
 } from './logic'
 import {
   DISTRACTOR_CANDIDATES,
   GAME_ENTRIES,
   LEXICON_KEYS,
+  READING_TIERS,
+  READING_TRAPS,
+  READING_WORDS,
   SYLLABLES_BY_CLIP,
   WORDS,
+  WORDS_BY_CLIP,
   sanitize,
   soundKey,
   type Syllable,
@@ -39,19 +44,22 @@ import {
 
 const ITERATIONS = 300
 
+/** Tous les mots du jeu : paliers à l'oreille et paliers de lecture. */
+const ALL_WORDS = [...WORDS, ...READING_TIERS.flatMap((t) => READING_WORDS[t])]
+
 // ------------------------------------------------------------
 // Lexique : découpages cohérents
 // ------------------------------------------------------------
 
 describe('lexique', () => {
   it('la concaténation des graphies redonne exactement le mot (accents conservés)', () => {
-    for (const w of WORDS) {
+    for (const w of ALL_WORDS) {
       expect(w.syllables.map((s) => s.g).join('')).toBe(w.word)
     }
   })
 
   it('chaque mot a 2 ou 3 syllabes orales et un emoji', () => {
-    for (const w of WORDS) {
+    for (const w of ALL_WORDS) {
       expect(w.syllables.length).toBeGreaterThanOrEqual(2)
       expect(w.syllables.length).toBeLessThanOrEqual(3)
       expect(w.emoji.length).toBeGreaterThan(0)
@@ -70,14 +78,12 @@ describe('lexique', () => {
   })
 
   it('un même clip de syllabe a toujours le même texte prononcé', () => {
-    const byClip = new Map<string, string>()
-    for (const w of WORDS) {
-      for (const s of w.syllables) {
-        const seen = byClip.get(s.clipId)
-        if (seen !== undefined) expect(s.say).toBe(seen)
-        else byClip.set(s.clipId, s.say)
-      }
-    }
+    const byClip = new Map(SYLLABLES_BY_CLIP.map((s) => [s.clipId, s.say]))
+    const all = [
+      ...ALL_WORDS.flatMap((w) => w.syllables),
+      ...READING_TIERS.flatMap((t) => READING_TRAPS[t]),
+    ]
+    for (const s of all) expect(byClip.get(s.clipId), s.g).toBe(s.say)
   })
 
   it('sanitize : minuscules, sans accents, alphanumérique', () => {
@@ -105,7 +111,7 @@ describe('corpus.json', () => {
   })
 
   it('chaque mot du lexique a son clip tds.mot.* avec le mot comme texte', () => {
-    for (const w of WORDS) {
+    for (const w of ALL_WORDS) {
       const entry = byId.get(w.clipId)
       expect(entry, w.clipId).toBeDefined()
       expect(entry?.text).toBe(w.word)
@@ -113,12 +119,18 @@ describe('corpus.json', () => {
   })
 
   it('chaque syllabe de chaque mot a son clip tds.syl.* avec sa prononciation', () => {
-    for (const w of WORDS) {
+    for (const w of ALL_WORDS) {
       for (const s of w.syllables) {
         const entry = byId.get(s.clipId)
         expect(entry, `${w.word} → ${s.g} (${s.clipId})`).toBeDefined()
         expect(entry?.text).toBe(s.say)
       }
+    }
+  })
+
+  it('chaque wagon piège des paliers de lecture a son clip : il parle après une erreur', () => {
+    for (const s of READING_TIERS.flatMap((t) => READING_TRAPS[t])) {
+      expect(byId.get(s.clipId)?.text, s.g).toBe(s.say)
     }
   })
 
@@ -131,7 +143,7 @@ describe('corpus.json', () => {
   it('pas d’entrée orpheline (tout vient des mots, syllabes ou consignes)', () => {
     const known = new Set<string>([
       ...GAME_ENTRIES.map((e) => e.id),
-      ...WORDS.map((w) => w.clipId),
+      ...WORDS_BY_CLIP.map((w) => w.clipId),
       ...SYLLABLES_BY_CLIP.map((s) => s.clipId),
     ])
     for (const e of corpus.entries) {
@@ -336,55 +348,83 @@ describe('génération T3b (suppression)', () => {
   })
 })
 
-describe('génération lecture (wagons muets)', () => {
-  const s = (g: string, say: string = g): Syllable => ({ g, say, clipId: `tds.syl.${sanitize(say)}` })
-  const w = (focus: string, ...syllables: Syllable[]) => {
-    const word = syllables.map((x) => x.g).join('')
-    return { word, emoji: '🚃', syllables, clipId: `tds.mot.${sanitize(word)}`, focus }
-  }
-  const bank: ReadingBank = {
-    words: [
-      w('oi', s('voi'), s('ture')),
-      w('oi', s('é'), s('toile')),
-      w('oi', s('mi'), s('roir')),
-      w('eau', s('ba'), s('teau')),
-      w('eau', s('cha'), s('peau')),
-      w('eau', s('cou'), s('teau')),
-    ],
-    traps: ['vou', 'von', 'tou', 'to', 'po', 'pou', 'ma', 'mai', 'lu', 'ro'].map((g) => s(g)),
-    skillId: 'fr.test',
+describe('paliers de lecture : les données', () => {
+  it('chaque son a au moins 4 mots, et le palier de quoi jouer sans répétition', () => {
+    for (const tier of READING_TIERS) {
+      const words = READING_WORDS[tier]
+      expect(words.length).toBeGreaterThanOrEqual(ITEMS_PER_RUN)
+      expect(new Set(words.map((w) => w.word)).size).toBe(words.length)
+      for (const focus of new Set(words.map((w) => w.focus))) {
+        expect(words.filter((w) => w.focus === focus).length, focus).toBeGreaterThanOrEqual(4)
+      }
+    }
+  })
+
+  it('le son travaillé est écrit en entier dans une syllabe, jamais coupé entre deux wagons', () => {
+    for (const w of READING_TIERS.flatMap((t) => READING_WORDS[t])) {
+      expect(w.syllables.some((s) => s.g.includes(w.focus)), w.word).toBe(true)
+    }
+  })
+
+  it('un wagon ne montre jamais un son d’un palier suivant', () => {
+    const later: Record<4 | 5, RegExp> = {
+      4: /au|ai|ei|en|ph|ien|ill|[aeu]il$/,
+      5: /ph|(?:ain|ein)(?!e)|ien|ill|[aeu]il$/,
+    }
+    for (const tier of [4, 5] as const) {
+      for (const s of READING_TRAPS[tier]) expect(s.g, `palier ${tier}`).not.toMatch(later[tier])
+    }
+  })
+})
+
+describe('génération T4 à T6 (lecture, wagons muets)', () => {
+  /** Tous les mots du palier, un par un, deux tirages à chaque niveau. */
+  function forEachWord(check: (item: ReturnType<typeof genLecture>, level: number) => void): void {
+    for (const tier of READING_TIERS) {
+      const words = READING_WORDS[tier]
+      for (const target of words) {
+        const used = new Set(words.filter((w) => w !== target).map((w) => w.word))
+        for (const level of [0, 0, 1, 1]) {
+          const item = genLecture(tier, level, used)
+          expect(item.word).toBe(target)
+          expect(item.skillId).toBe(SKILLS_LECTURE[tier])
+          check(item, level)
+        }
+      }
+    }
   }
 
-  it('pool résoluble, 2 pièges au niveau 0 et 3 ensuite, jamais un homophone', () => {
-    for (let i = 0; i < ITERATIONS; i++) {
-      const level = i % 2
-      const item = genLecture(bank, level, new Set())
+  it('chaque mot est résoluble, avec 2 pièges au niveau 0 et 3 ensuite, jamais un homophone', () => {
+    forEachWord((item, level) => {
       expect(item.kind).toBe('lecture')
-      expect(item.skillId).toBe('fr.test')
       expect(item.answer).toEqual(item.word.syllables)
       expect(item.pool.length).toBe(item.answer.length + (level <= 0 ? 2 : 3))
       checkBuildInvariants(item.answer, item.pool)
-    }
+    })
   })
 
-  it('un piège commence toujours comme la syllabe du son travaillé (voi / vou, von)', () => {
-    const used = new Set(bank.words.filter((x) => x.word !== 'voiture').map((x) => x.word))
-    for (let i = 0; i < 50; i++) {
-      const { pool } = genLecture(bank, 0, used)
-      expect(pool.some((x) => x.g === 'vou' || x.g === 'von')).toBe(true)
-    }
+  it('un piège ressemble toujours à la syllabe du son travaillé (même début ou même fin)', () => {
+    forEachWord(({ word, answer, pool }) => {
+      const focus = answer.filter((s) => s.g.includes(word.focus)).map((s) => sanitize(s.g))
+      const traps = pool.filter((p) => !answer.includes(p)).map((p) => sanitize(p.g))
+      const alike = traps.some((t) => focus.some((f) => t[0] === f[0] || t.slice(-2) === f.slice(-2)))
+      expect(alike, `${word.word} : ${traps.join(', ')}`).toBe(true)
+    })
   })
 
-  it('les sons du palier alternent : aucun ne prend deux mots d’avance sur un autre', () => {
-    for (let i = 0; i < 50; i++) {
-      const used = new Set<string>()
-      const seen: Record<string, number> = { oi: 0, eau: 0 }
-      for (let k = 0; k < bank.words.length; k++) {
-        const { word } = genLecture(bank, 0, used)
-        expect(used.has(word.word)).toBe(false)
-        used.add(word.word)
-        seen[word.focus] += 1
-        expect(Math.abs(seen.oi - seen.eau)).toBeLessThanOrEqual(1)
+  it('une partie fait lire tous les sons du palier', () => {
+    for (const tier of READING_TIERS) {
+      const all = new Set(READING_WORDS[tier].map((w) => w.focus))
+      for (let i = 0; i < 50; i++) {
+        const used = new Set<string>()
+        const seen = new Set<string>()
+        for (let k = 0; k < ITEMS_PER_RUN; k++) {
+          const { word } = genLecture(tier, 0, used)
+          expect(used.has(word.word)).toBe(false)
+          used.add(word.word)
+          seen.add(word.focus)
+        }
+        expect(seen).toEqual(all)
       }
     }
   })
@@ -395,7 +435,7 @@ describe('soundKey', () => {
     const same = [
       ['teau', 'to', 'tau'], ['deau', 'do', 'dau'], ['peau', 'po'], ['seau', 'so'], ['beau', 'bo'],
       ['ko', 'co'], ['pain', 'pin', 'pein'], ['fin', 'phin'], ['ten', 'tan'], ['pen', 'pan'],
-      ['lait', 'lé'], ['taine', 'teine'],
+      ['lait', 'lé'], ['taine', 'teine'], ['rail', 'raille'],
     ]
     for (const group of same) {
       expect(new Set(group.map((say) => soundKey({ say }))).size, group.join(' / ')).toBe(1)
@@ -405,6 +445,8 @@ describe('soundKey', () => {
   it('deux sons différents gardent des clés différentes', () => {
     const different = ['to', 'tou', 'ton', 'toi', 'toin', 'tan', 'tin', 'té', 'tu', 'teu', 'tien', 'taine']
     expect(new Set(different.map((say) => soundKey({ say }))).size).toBe(different.length)
+    const yod = ['teille', 'telle', 'taille', 'teuil', 'tille', 'tile']
+    expect(new Set(yod.map((say) => soundKey({ say }))).size).toBe(yod.length)
   })
 })
 
@@ -415,6 +457,7 @@ describe('genItem + t3Kinds', () => {
     expect(genItem(2, 0, new Set()).kind).toBe('fusion')
     expect(genItem(3, 0, new Set(), 'pseudo').kind).toBe('pseudo')
     expect(genItem(3, 0, new Set(), 'suppression').kind).toBe('suppression')
+    for (const tier of READING_TIERS) expect(genItem(tier, 0, new Set()).kind).toBe('lecture')
   })
 
   it('t3Kinds : 8 items, moitié pseudo / moitié suppression', () => {
@@ -427,7 +470,7 @@ describe('genItem + t3Kinds', () => {
   })
 
   it('une partie complète ne rejoue jamais le même item', () => {
-    for (const tier of [0, 1, 2, 3] as Tier[]) {
+    for (const tier of [0, 1, 2, 3, ...READING_TIERS] as Tier[]) {
       const kinds = t3Kinds()
       const used = new Set<string>()
       for (let i = 0; i < ITEMS_PER_RUN; i++) {
@@ -487,7 +530,7 @@ describe('étoiles et progression', () => {
     expect(starsFor(0, 8)).toBe(1)
   })
 
-  it('applyRunToSave : ≥2 étoiles débloque le palier suivant (plafonné à 3)', () => {
+  it('applyRunToSave : ≥2 étoiles débloque le palier suivant, sans dépasser le dernier', () => {
     let save = DEFAULT_SAVE
     save = applyRunToSave(save, 0, 2)
     expect(save.unlockedTier).toBe(1)
@@ -496,19 +539,23 @@ describe('étoiles et progression', () => {
     expect(save.unlockedTier).toBe(1)
     save = applyRunToSave(save, 1, 3)
     expect(save.unlockedTier).toBe(2)
-    save = applyRunToSave(save, 2, 3)
-    save = applyRunToSave(save, 3, 3) // dernier palier : reste 3
-    expect(save.unlockedTier).toBe(3)
-    expect(save.runs).toBe(5)
+    for (const tier of [2, 3, 4, 5] as Tier[]) {
+      save = applyRunToSave(save, tier, 2)
+      expect(save.unlockedTier).toBe(tier + 1)
+    }
+    save = applyRunToSave(save, 6, 3) // dernier palier : reste 6
+    expect(save.unlockedTier).toBe(TIER_COUNT - 1)
+    expect(save.runs).toBe(8)
   })
 
   it('openEarnedTiers : un dernier palier réussi avant l’ajout du suivant l’ouvre, sans rien perdre', () => {
-    const before = { bestStars: { '0': 3, '1': 2, '2': 2, '3': 0 } as const, unlockedTier: 2, runs: 12 }
-    expect(openEarnedTiers(before)).toEqual({ ...before, unlockedTier: 3 })
+    // Les 4 paliers d'origine, tous réussis avant l'arrivée des sons complexes
+    const before = { bestStars: { '0': 3, '1': 2, '2': 2, '3': 2 } as const, unlockedTier: 3, runs: 12 }
+    expect(openEarnedTiers(before)).toEqual({ ...before, unlockedTier: 4 })
   })
 
   it('openEarnedTiers : un palier pas encore réussi reste à faire', () => {
-    const before = { bestStars: { '0': 3, '1': 1, '2': 0, '3': 0 } as const, unlockedTier: 1, runs: 4 }
+    const before = { bestStars: { '0': 3, '1': 2, '2': 3, '3': 1 } as const, unlockedTier: 3, runs: 14 }
     expect(openEarnedTiers(before)).toEqual(before)
     expect(openEarnedTiers(DEFAULT_SAVE)).toEqual(DEFAULT_SAVE)
   })

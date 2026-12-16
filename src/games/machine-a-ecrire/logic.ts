@@ -13,8 +13,8 @@
 
 import { pick, shuffle } from '@/engine/rng'
 
-export type MaeTier = 0 | 1 | 2 | 3
-export const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
+export type MaeTier = 0 | 1 | 2 | 3 | 4 | 5 | 6
+export const TIERS: readonly MaeTier[] = [0, 1, 2, 3, 4, 5, 6]
 const LAST_TIER = TIERS.length - 1
 export type MaeKind = 'voyelle' | 'syllabe' | 'mot'
 
@@ -24,7 +24,7 @@ export interface MaeTarget {
   /** Décomposition canonique en graphèmes : l'unité pédagogique */
   graphemes: readonly string[]
   kind: MaeKind
-  /** Indice de sens (affiché au palier 3, tampon de réussite partout) */
+  /** Indice de sens (affiché aux paliers de mots, tampon de réussite partout) */
   emoji?: string
 }
 
@@ -46,18 +46,48 @@ export const VOWELS = ['a', 'e', 'i', 'o', 'u', 'é'] as const
 export const CONSONANTS = ['l', 'r', 's', 'm', 't', 'p', 'n', 'f', 'v'] as const
 export const DIGRAPHS = ['ou', 'on', 'an', 'in', 'ch'] as const
 
-export const KEYBOARDS: Record<MaeTier, readonly string[]> = {
-  0: VOWELS,
-  1: [...VOWELS, ...CONSONANTS],
-  2: [...VOWELS, ...CONSONANTS, ...DIGRAPHS],
-  3: [...VOWELS, ...CONSONANTS, ...DIGRAPHS],
+/** Sons nouveaux des paliers « sons complexes » : chaque partie les fait tous écrire. */
+export const NEW_GRAPHEMES: Record<MaeTier, readonly string[]> = {
+  0: [],
+  1: [],
+  2: [],
+  3: [],
+  4: ['oi', 'eu', 'gn', 'oin'],
+  5: ['au', 'eau', 'ai', 'en'],
+  6: ['ph', 'ain', 'ien', 'ill'],
 }
 
-/** Rangées du clavier pour l'affichage (voyelles / consonnes / digraphes). */
+/**
+ * Rangées du clavier : voyelles / consonnes / digraphes / sons nouveaux.
+ * Pas de « an » avec « en » : rien ne dirait à l'enfant laquelle taper.
+ */
+const KEYBOARD_ROWS: Record<MaeTier, readonly (readonly string[])[]> = {
+  0: [VOWELS],
+  1: [VOWELS, CONSONANTS],
+  2: [VOWELS, CONSONANTS, DIGRAPHS],
+  3: [VOWELS, CONSONANTS, DIGRAPHS],
+  4: [VOWELS, CONSONANTS, DIGRAPHS, NEW_GRAPHEMES[4]],
+  5: [VOWELS, [...CONSONANTS, 'b', 'c', 'd'], ['ou', 'on', 'ch', 'oi', 'gn'], NEW_GRAPHEMES[5]],
+  6: [
+    VOWELS,
+    [...CONSONANTS, 'b', 'c', 'd', 'g'],
+    ['ou', 'on', 'in', 'ch', 'au', 'en'],
+    NEW_GRAPHEMES[6],
+  ],
+}
+
 export function keyboardRows(tier: MaeTier): readonly (readonly string[])[] {
-  if (tier === 0) return [VOWELS]
-  if (tier === 1) return [VOWELS, CONSONANTS]
-  return [VOWELS, CONSONANTS, DIGRAPHS]
+  return KEYBOARD_ROWS[tier]
+}
+
+export const KEYBOARDS: Record<MaeTier, readonly string[]> = {
+  0: KEYBOARD_ROWS[0].flat(),
+  1: KEYBOARD_ROWS[1].flat(),
+  2: KEYBOARD_ROWS[2].flat(),
+  3: KEYBOARD_ROWS[3].flat(),
+  4: KEYBOARD_ROWS[4].flat(),
+  5: KEYBOARD_ROWS[5].flat(),
+  6: KEYBOARD_ROWS[6].flat(),
 }
 
 const VOWEL_SET: ReadonlySet<string> = new Set(VOWELS)
@@ -79,6 +109,9 @@ export const TIER_SKILLS: Record<MaeTier, readonly string[]> = {
   1: ['fr.cp.cgp.consonnes1', 'fr.cp.encodage.syllabes'],
   2: ['fr.cp.cgp.digraphes1', 'fr.cp.encodage.syllabes'],
   3: ['fr.cp.encodage.mots'],
+  4: ['fr.cp.cgp.complexes', 'fr.cp.encodage.mots'],
+  5: ['fr.cp.cgp.variantes', 'fr.cp.encodage.mots'],
+  6: ['fr.cp.cgp.complexes2', 'fr.cp.encodage.mots'],
 }
 
 export const TIER_INFO: Record<MaeTier, { name: string; sample: string; emoji: string }> = {
@@ -86,6 +119,9 @@ export const TIER_INFO: Record<MaeTier, { name: string; sample: string; emoji: s
   1: { name: 'Les syllabes', sample: 'ma · ri · lo', emoji: '🧩' },
   2: { name: 'Les sons magiques', sample: 'ou · on · ch', emoji: '✨' },
   3: { name: 'Les mots entiers', sample: 'mouton · lapin', emoji: '📜' },
+  4: { name: 'Les nouveaux sons', sample: 'oi · eu · gn', emoji: '🌟' },
+  5: { name: 'Les sons jumeaux', sample: 'o · au · eau', emoji: '👯' },
+  6: { name: 'Les grands sons', sample: 'ain · ien · ill', emoji: '🏆' },
 }
 
 // ------------------------------------------------------------
@@ -175,11 +211,118 @@ const T3_TARGETS: readonly MaeTarget[] = [
   mot('pinson', ['p', 'in', 's', 'on'], '🐦'),
 ]
 
+/** Palier 4 : un son nouveau, une seule écriture (oi, eu, gn, oin). */
+const T4_TARGETS: readonly MaeTarget[] = [
+  mot('noir', ['n', 'oi', 'r'], '⚫'),
+  mot('soir', ['s', 'oi', 'r'], '🌆'),
+  mot('poire', ['p', 'oi', 'r', 'e'], '🍐'),
+  mot('voile', ['v', 'oi', 'l', 'e'], '⛵'),
+  mot('étoile', ['é', 't', 'oi', 'l', 'e'], '⭐'),
+  mot('miroir', ['m', 'i', 'r', 'oi', 'r'], '🪞'),
+  mot('mouchoir', ['m', 'ou', 'ch', 'oi', 'r'], '🤧'),
+  mot('voiture', ['v', 'oi', 't', 'u', 'r', 'e'], '🚗'),
+  mot('feu', ['f', 'eu'], '🔥'),
+  mot('peur', ['p', 'eu', 'r'], '😱'),
+  mot('neuf', ['n', 'eu', 'f'], '9️⃣'),
+  mot('fleur', ['f', 'l', 'eu', 'r'], '🌸'),
+  mot('voleur', ['v', 'o', 'l', 'eu', 'r'], '🦹'),
+  mot('rameur', ['r', 'a', 'm', 'eu', 'r'], '🚣'),
+  mot('chanteur', ['ch', 'an', 't', 'eu', 'r'], '🎤'),
+  mot('ligne', ['l', 'i', 'gn', 'e'], '📏'),
+  mot('vigne', ['v', 'i', 'gn', 'e'], '🍇'),
+  mot('mignon', ['m', 'i', 'gn', 'on'], '🥰'),
+  mot('chignon', ['ch', 'i', 'gn', 'on'], '💇'),
+  mot('signal', ['s', 'i', 'gn', 'a', 'l'], '🚦'),
+  mot('montagne', ['m', 'on', 't', 'a', 'gn', 'e'], '⛰️'),
+  mot('foin', ['f', 'oin'], '🌾'),
+  mot('soin', ['s', 'oin'], '🩹'),
+  mot('loin', ['l', 'oin'], '🔭'),
+  mot('témoin', ['t', 'é', 'm', 'oin'], '👀'),
+  mot('pointu', ['p', 'oin', 't', 'u'], '📌'),
+  mot('pointure', ['p', 'oin', 't', 'u', 'r', 'e'], '👟'),
+]
+
+/** Palier 5 : un son connu, une autre écriture (au, eau, ai, en). */
+const T5_TARGETS: readonly MaeTarget[] = [
+  mot('auto', ['au', 't', 'o'], '🚗'),
+  mot('taupe', ['t', 'au', 'p', 'e'], '🕳️'),
+  mot('mauve', ['m', 'au', 'v', 'e'], '🟣'),
+  mot('saumon', ['s', 'au', 'm', 'on'], '🐟'),
+  mot('épaule', ['é', 'p', 'au', 'l', 'e'], '💪'),
+  mot('autobus', ['au', 't', 'o', 'b', 'u', 's'], '🚌'),
+  mot('autruche', ['au', 't', 'r', 'u', 'ch', 'e'], '🪶'),
+  mot('taureau', ['t', 'au', 'r', 'eau'], '🐂'),
+  mot('eau', ['eau'], '💧'),
+  mot('seau', ['s', 'eau'], '🪣'),
+  mot('veau', ['v', 'eau'], '🐄'),
+  mot('agneau', ['a', 'gn', 'eau'], '🐑'),
+  mot('bateau', ['b', 'a', 't', 'eau'], '⛵'),
+  mot('cadeau', ['c', 'a', 'd', 'eau'], '🎁'),
+  mot('rideau', ['r', 'i', 'd', 'eau'], '🪟'),
+  mot('couteau', ['c', 'ou', 't', 'eau'], '🔪'),
+  mot('chapeau', ['ch', 'a', 'p', 'eau'], '🎩'),
+  mot('moineau', ['m', 'oi', 'n', 'eau'], '🐦'),
+  mot('marteau', ['m', 'a', 'r', 't', 'eau'], '🔨'),
+  mot('drapeau', ['d', 'r', 'a', 'p', 'eau'], '🚩'),
+  mot('aile', ['ai', 'l', 'e'], '🦅'),
+  mot('vrai', ['v', 'r', 'ai'], '✅'),
+  mot('laine', ['l', 'ai', 'n', 'e'], '🧶'),
+  mot('paire', ['p', 'ai', 'r', 'e'], '🧦'),
+  mot('balai', ['b', 'a', 'l', 'ai'], '🧹'),
+  mot('éclair', ['é', 'c', 'l', 'ai', 'r'], '⚡'),
+  mot('semaine', ['s', 'e', 'm', 'ai', 'n', 'e'], '📅'),
+  mot('fontaine', ['f', 'on', 't', 'ai', 'n', 'e'], '⛲'),
+  mot('tente', ['t', 'en', 't', 'e'], '⛺'),
+  mot('pente', ['p', 'en', 't', 'e'], '⛷️'),
+  mot('encre', ['en', 'c', 'r', 'e'], '🖋️'),
+  mot('menton', ['m', 'en', 't', 'on'], '🧔'),
+  mot('sentir', ['s', 'en', 't', 'i', 'r'], '👃'),
+  mot('vendre', ['v', 'en', 'd', 'r', 'e'], '💰'),
+  mot('pendule', ['p', 'en', 'd', 'u', 'l', 'e'], '🕰️'),
+]
+
+/** Palier 6 : les sons de fin de CP (ph, ain, ien, ill). */
+const T6_TARGETS: readonly MaeTarget[] = [
+  mot('photo', ['ph', 'o', 't', 'o'], '📷'),
+  mot('phare', ['ph', 'a', 'r', 'e'], '🗼'),
+  mot('siphon', ['s', 'i', 'ph', 'on'], '🚰'),
+  mot('dauphin', ['d', 'au', 'ph', 'in'], '🐬'),
+  mot('saphir', ['s', 'a', 'ph', 'i', 'r'], '💎'),
+  mot('pharaon', ['ph', 'a', 'r', 'a', 'on'], '🏺'),
+  mot('pain', ['p', 'ain'], '🍞'),
+  mot('main', ['m', 'ain'], '✋'),
+  mot('bain', ['b', 'ain'], '🛁'),
+  mot('train', ['t', 'r', 'ain'], '🚂'),
+  mot('grain', ['g', 'r', 'ain'], '🌾'),
+  mot('demain', ['d', 'e', 'm', 'ain'], '📆'),
+  mot('copain', ['c', 'o', 'p', 'ain'], '👬'),
+  mot('poulain', ['p', 'ou', 'l', 'ain'], '🐴'),
+  mot('écrivain', ['é', 'c', 'r', 'i', 'v', 'ain'], '✍️'),
+  mot('chien', ['ch', 'ien'], '🐶'),
+  mot('bien', ['b', 'ien'], '👍'),
+  mot('rien', ['r', 'ien'], '🤷'),
+  mot('lien', ['l', 'ien'], '🔗'),
+  mot('soutien', ['s', 'ou', 't', 'ien'], '🤝'),
+  mot('gardien', ['g', 'a', 'r', 'd', 'ien'], '🥅'),
+  mot('italien', ['i', 't', 'a', 'l', 'ien'], '🍕'),
+  mot('bille', ['b', 'ill', 'e'], '🔮'),
+  mot('fille', ['f', 'ill', 'e'], '👧'),
+  mot('famille', ['f', 'a', 'm', 'ill', 'e'], '👨‍👩‍👧'),
+  mot('vanille', ['v', 'a', 'n', 'ill', 'e'], '🍦'),
+  mot('gorille', ['g', 'o', 'r', 'ill', 'e'], '🦍'),
+  mot('chenille', ['ch', 'e', 'n', 'ill', 'e'], '🐛'),
+  mot('lentille', ['l', 'en', 't', 'ill', 'e'], '🔍'),
+  mot('papillon', ['p', 'a', 'p', 'ill', 'on'], '🦋'),
+]
+
 export const TARGETS: Record<MaeTier, readonly MaeTarget[]> = {
   0: T0_TARGETS,
   1: T1_TARGETS,
   2: T2_TARGETS,
   3: T3_TARGETS,
+  4: T4_TARGETS,
+  5: T5_TARGETS,
+  6: T6_TARGETS,
 }
 
 export function findTarget(tier: MaeTier, word: string): MaeTarget | undefined {
@@ -278,11 +421,19 @@ export function soundsRight(typed: readonly string[], target: MaeTarget): boolea
 // Génération d'une partie
 // ------------------------------------------------------------
 
+/** Combien de fois la partie a déjà fait écrire le son nouveau de ce mot (le moins vu, s'il en a deux). */
+function timesSeen(target: MaeTarget, tier: MaeTier, items: readonly MaeTarget[]): number {
+  const counts = NEW_GRAPHEMES[tier]
+    .filter((g) => target.graphemes.includes(g))
+    .map((g) => items.filter((i) => i.graphemes.includes(g)).length)
+  return counts.length > 0 ? Math.min(...counts) : 0
+}
+
 /**
  * Génère les items d'une partie : d'abord les révisions (mots de la file
  * appartenant à la banque du palier, max 3, dédupliqués), puis des items
- * frais sans doublon tant que la banque le permet. Jamais deux items
- * identiques d'affilée.
+ * frais sans doublon tant que la banque le permet, en passant chaque fois au
+ * son nouveau le moins vu. Jamais deux items identiques d'affilée.
  */
 export function generateRun(tier: MaeTier, review: readonly string[] = []): MaeRun {
   const bank = TARGETS[tier]
@@ -295,10 +446,11 @@ export function generateRun(tier: MaeTier, review: readonly string[] = []): MaeR
   }
   const reviewCount = items.length
 
-  const fresh = shuffle(bank.filter((t) => !items.some((i) => i.word === t.word)))
-  for (const target of fresh) {
-    if (items.length >= RUN_LENGTH) break
-    items.push(target)
+  let fresh = shuffle(bank.filter((t) => !items.some((i) => i.word === t.word)))
+  while (items.length < RUN_LENGTH && fresh.length > 0) {
+    const [next] = [...fresh].sort((a, b) => timesSeen(a, tier, items) - timesSeen(b, tier, items))
+    items.push(next)
+    fresh = fresh.filter((t) => t !== next)
   }
 
   // Banque plus petite que la partie (palier 0) : on complète en évitant

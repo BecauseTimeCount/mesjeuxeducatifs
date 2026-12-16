@@ -7,28 +7,38 @@
 //   T1 fusion    — mots de 2 syllabes, wagons + distracteurs
 //   T2 décodage  — mots de 3 syllabes, pièges proches (cho/cha)
 //   T3 magique   — mix pseudo-mots (fusion) et suppression de syllabe
+//   T4-T6 lecture — les wagons se taisent, il faut les LIRE : sons
+//                  nouveaux (oi…), sons jumeaux (au, eau…), fin de CP (ain…)
 // ============================================================
 
 import { pick, randInt, shuffle } from '@/engine/rng'
 import {
   DISTRACTOR_CANDIDATES,
   LEXICON_KEYS,
+  READING_TRAPS,
+  READING_WORDS,
   WORDS,
   sanitize,
   soundKey,
+  type ReadingTier,
   type ReadingWord,
   type Syllable,
   type Word,
 } from './words'
 
-export type Tier = 0 | 1 | 2 | 3
-export const TIER_COUNT = 4
+export type Tier = 0 | 1 | 2 | 3 | ReadingTier
+export const TIER_COUNT = 7
 export const ITEMS_PER_RUN = 8
 
 export const SKILL_SCANDER = 'fr.gs.phono.scander'
 export const SKILL_FUSION = 'fr.gs.phono.fusion'
 export const SKILL_DECODAGE = 'fr.cp.decodage.syllabes'
 export const SKILL_SUPPRESSION = 'fr.gs.phono.suppression'
+export const SKILLS_LECTURE: Readonly<Record<ReadingTier, string>> = {
+  4: 'fr.cp.cgp.complexes',
+  5: 'fr.cp.cgp.variantes',
+  6: 'fr.cp.cgp.complexes2',
+}
 
 // ---------- Items ----------
 
@@ -249,13 +259,6 @@ export function t3Kinds(count: number = ITEMS_PER_RUN): ('pseudo' | 'suppression
   return shuffle(kinds)
 }
 
-/** La banque d'un palier de lecture : ses mots, et les syllabes qui servent de pièges. */
-export interface ReadingBank {
-  words: readonly ReadingWord[]
-  traps: readonly Syllable[]
-  skillId: string
-}
-
 /**
  * Mots pas encore joués, pris dans les sons les moins vus depuis le début de
  * la partie : une partie fait travailler tous les sons du palier.
@@ -273,26 +276,27 @@ function readingChoices(
 }
 
 /**
- * Paliers de lecture : 2 pièges (niveau 0) ou 3 (niveau 1+). Le premier vise
+ * T4 à T6 — lecture : 2 pièges (niveau 0) ou 3 (niveau 1+). Le premier vise
  * la syllabe du son travaillé (« vou » ou « von » face à « voi »), pour que la
  * première lettre ne suffise pas à choisir.
  */
 export function genLecture(
-  bank: ReadingBank,
+  tier: ReadingTier,
   level: number,
   used: ReadonlySet<string>,
 ): LectureItem {
-  const word = pick(readingChoices(bank.words, used))
+  const word = pick(readingChoices(READING_WORDS[tier], used))
   const answer = word.syllables
+  const traps = READING_TRAPS[tier]
   const focusSyllables = answer.filter((s) => s.g.includes(word.focus))
-  const near = pickDistractors(focusSyllables, 1, answer, bank.traps)
-  const others = pickDistractors(answer, level <= 0 ? 1 : 2, near, bank.traps)
+  const near = pickDistractors(focusSyllables, 1, answer, traps)
+  const others = pickDistractors(answer, level <= 0 ? 1 : 2, near, traps)
   return {
     kind: 'lecture',
     word,
     answer,
     pool: shuffle([...answer, ...near, ...others]),
-    skillId: bank.skillId,
+    skillId: SKILLS_LECTURE[tier],
   }
 }
 
@@ -314,6 +318,10 @@ export function genItem(
       return (t3Kind ?? pick(['pseudo', 'suppression'] as const)) === 'pseudo'
         ? genPseudo(used)
         : genSuppression(used)
+    case 4:
+    case 5:
+    case 6:
+      return genLecture(tier, level, used)
   }
 }
 
@@ -345,13 +353,13 @@ export function starsFor(firstTryCorrect: number, total: number): 1 | 2 | 3 {
 export interface SaveState {
   /** Meilleures étoiles par palier (clé = tier en string, JSON oblige) */
   bestStars: Record<string, 0 | 1 | 2 | 3>
-  /** Plus haut palier accessible (0..3) */
+  /** Plus haut palier accessible (0..6) */
   unlockedTier: number
   runs: number
 }
 
 export const DEFAULT_SAVE: SaveState = {
-  bestStars: { '0': 0, '1': 0, '2': 0, '3': 0 },
+  bestStars: { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0 },
   unlockedTier: 0,
   runs: 0,
 }

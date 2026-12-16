@@ -23,6 +23,18 @@
       "text": "Ici, Plume invente des mots rigolos, et parfois on enlève une syllabe ! Écoute bien."
     },
     {
+      "id": "tds.consigne.t4",
+      "text": "Ici, les wagons se taisent ! Écoute le mot, puis lis les wagons pour trouver les bons."
+    },
+    {
+      "id": "tds.consigne.t5",
+      "text": "Attention, un même son peut s’écrire de plusieurs façons ! Écoute le mot, puis lis bien les wagons."
+    },
+    {
+      "id": "tds.consigne.t6",
+      "text": "Voici les plus grands sons ! Écoute le mot, puis lis chaque wagon jusqu’au bout."
+    },
+    {
       "id": "tds.jeu.ecoute",
       "text": "Écoute bien le mot !"
     },
@@ -61,6 +73,11 @@
     {
       "id": "tds.fb.reecoute",
       "text": "Réécoute bien le mot :"
+    },
+    {
+      "id": "tds.fb.wagons-parlent",
+      "text": "Maintenant, les wagons parlent ! Touche-les pour les entendre.",
+      "voice": "eloise"
     },
     {
       "id": "tds.fb.indice",
@@ -350,12 +367,340 @@
       "text": "magicien"
     },
     {
+      "id": "tds.mot.voiture",
+      "text": "voiture"
+    },
+    {
+      "id": "tds.mot.etoile",
+      "text": "étoile"
+    },
+    {
+      "id": "tds.mot.miroir",
+      "text": "miroir"
+    },
+    {
+      "id": "tds.mot.poisson",
+      "text": "poisson"
+    },
+    {
+      "id": "tds.mot.mouchoir",
+      "text": "mouchoir"
+    },
+    {
+      "id": "tds.mot.patinoire",
+      "text": "patinoire"
+    },
+    {
+      "id": "tds.mot.cheveu",
+      "text": "cheveu"
+    },
+    {
+      "id": "tds.mot.facteur",
+      "text": "facteur"
+    },
+    {
+      "id": "tds.mot.couleur",
+      "text": "couleur"
+    },
+    {
+      "id": "tds.mot.danseur",
+      "text": "danseur"
+    },
+    {
+      "id": "tds.mot.jongleur",
+      "text": "jongleur"
+    },
+    {
+      "id": "tds.mot.nageur",
+      "text": "nageur"
+    },
+    {
+      "id": "tds.mot.montagne",
+      "text": "montagne"
+    },
+    {
+      "id": "tds.mot.mignon",
+      "text": "mignon"
+    },
+    {
+      "id": "tds.mot.signal",
+      "text": "signal"
+    },
+    {
+      "id": "tds.mot.grognon",
+      "text": "grognon"
+    },
+    {
+      "id": "tds.mot.signature",
+      "text": "signature"
+    },
+    {
+      "id": "tds.mot.rossignol",
+      "text": "rossignol"
+    },
+    {
+      "id": "tds.mot.pointu",
+      "text": "pointu"
+    },
+    {
+      "id": "tds.mot.pointure",
+      "text": "pointure"
+    },
+    {
+      "id": "tds.mot.temoin",
+      "text": "témoin"
+    },
+    {
+      "id": "tds.mot.recoin",
+      "text": "recoin"
+    },
+    {
+      "id": "tds.mot.rejoindre",
+      "text": "rejoindre"
+    },
+    {
+      "id": "tds.mot.autobus",
+      "text": "autobus"
+    },
+    {
+      "id": "tds.mot.autoroute",
+      "text": "autoroute"
+    },
+    {
+      "id": "tds.mot.saucisse",
+      "text": "saucisse"
+    },
+    {
+      "id": "tds.mot.chaussette",
+      "text": "chaussette"
+    },
+    {
+      "id": "tds.mot.astronaute",
+      "text": "astronaute"
+    },
+    {
+      "id": "tds.mot.oiseau",
+      "text": "oiseau"
+    },
+    {
+      "id": "tds.mot.agneau",
+      "text": "agneau"
+    },
+    {
+      "id": "tds.mot.chameau",
+      "text": "chameau"
+    },
+    {
+      "id": "tds.mot.tableau",
+      "text": "tableau"
+    },
+    {
+      "id": "tds.mot.manteau",
+      "text": "manteau"
+    },
+    {
+      "id": "tds.mot.drapeau",
+      "text": "drapeau"
+    },
+    {
+      "id": "tds.mot.balai",
+      "text": "balai"
+    },
+    {
+      "id": "tds.mot.fontaine",
+      "text": "fontaine"
+    },
+    {
+      "id": "tds.mot.capitaine",
+      "text": "capitaine"
+    },
+    {
+      "id": "tds.mot.dromadaire",
+      "text": "dromadaire"
+    },
+    {
+      "id": "tds.mot.baignoire",
+      "text": "baignoire"
+    },
+    {
+      "id": "tds.mot.baleine",
+      "text": "baleine"
+    },
+    {
+      "id": "tds.mot.baleineau",
+      "text": "baleineau"
+    },
+    {
+      "id": "tds.mot.beignet",
+      "text": "beignet"
+    },
+    {
+      "id": "tds.mot.seigneur",
+      "text": "seigneur"
+    },
+    {
+      "id": "tds.mot.dentiste",
+      "text": "dentiste"
+    },
+    {
+      "id": "tds.mot.pendule",
+      "text": "pendule"
+    },
+    {
+      "id": "tds.mot.menton",
+      "text": "menton"
+    },
+    {
+      "id": "tds.mot.serpent",
+      "text": "serpent"
+    },
+    {
+      "id": "tds.mot.argent",
+      "text": "argent"
+    },
+    {
+      "id": "tds.mot.enfant",
+      "text": "enfant"
+    },
+    {
+      "id": "tds.mot.photo",
+      "text": "photo"
+    },
+    {
+      "id": "tds.mot.telephone",
+      "text": "téléphone"
+    },
+    {
+      "id": "tds.mot.pharmacie",
+      "text": "pharmacie"
+    },
+    {
+      "id": "tds.mot.trophee",
+      "text": "trophée"
+    },
+    {
+      "id": "tds.mot.poulain",
+      "text": "poulain"
+    },
+    {
+      "id": "tds.mot.copain",
+      "text": "copain"
+    },
+    {
+      "id": "tds.mot.ecrivain",
+      "text": "écrivain"
+    },
+    {
+      "id": "tds.mot.terrain",
+      "text": "terrain"
+    },
+    {
+      "id": "tds.mot.romain",
+      "text": "romain"
+    },
+    {
+      "id": "tds.mot.peinture",
+      "text": "peinture"
+    },
+    {
+      "id": "tds.mot.ceinture",
+      "text": "ceinture"
+    },
+    {
+      "id": "tds.mot.eteindre",
+      "text": "éteindre"
+    },
+    {
+      "id": "tds.mot.repeindre",
+      "text": "repeindre"
+    },
+    {
+      "id": "tds.mot.musicien",
+      "text": "musicien"
+    },
+    {
+      "id": "tds.mot.gardien",
+      "text": "gardien"
+    },
+    {
+      "id": "tds.mot.comedien",
+      "text": "comédien"
+    },
+    {
+      "id": "tds.mot.italien",
+      "text": "italien"
+    },
+    {
+      "id": "tds.mot.chenille",
+      "text": "chenille"
+    },
+    {
+      "id": "tds.mot.gorille",
+      "text": "gorille"
+    },
+    {
+      "id": "tds.mot.grenouille",
+      "text": "grenouille"
+    },
+    {
+      "id": "tds.mot.abeille",
+      "text": "abeille"
+    },
+    {
+      "id": "tds.mot.bouteille",
+      "text": "bouteille"
+    },
+    {
+      "id": "tds.mot.medaille",
+      "text": "médaille"
+    },
+    {
+      "id": "tds.mot.soleil",
+      "text": "soleil"
+    },
+    {
+      "id": "tds.mot.reveil",
+      "text": "réveil"
+    },
+    {
+      "id": "tds.mot.fauteuil",
+      "text": "fauteuil"
+    },
+    {
+      "id": "tds.mot.travail",
+      "text": "travail"
+    },
+    {
+      "id": "tds.mot.chevreuil",
+      "text": "chevreuil"
+    },
+    {
       "id": "tds.syl.a",
       "text": "a"
     },
     {
+      "id": "tds.syl.an",
+      "text": "an"
+    },
+    {
+      "id": "tds.syl.art",
+      "text": "art"
+    },
+    {
+      "id": "tds.syl.asse",
+      "text": "asse"
+    },
+    {
+      "id": "tds.syl.au",
+      "text": "au"
+    },
+    {
       "id": "tds.syl.ba",
       "text": "ba"
+    },
+    {
+      "id": "tds.syl.baie",
+      "text": "baie"
     },
     {
       "id": "tds.syl.bal",
@@ -374,8 +719,36 @@
       "text": "beau"
     },
     {
+      "id": "tds.syl.beille",
+      "text": "beille"
+    },
+    {
+      "id": "tds.syl.belle",
+      "text": "belle"
+    },
+    {
+      "id": "tds.syl.beu",
+      "text": "beu"
+    },
+    {
+      "id": "tds.syl.bille",
+      "text": "bille"
+    },
+    {
+      "id": "tds.syl.bleau",
+      "text": "bleau"
+    },
+    {
+      "id": "tds.syl.bleu",
+      "text": "bleu"
+    },
+    {
       "id": "tds.syl.bo",
       "text": "bo"
+    },
+    {
+      "id": "tds.syl.boi",
+      "text": "boi"
     },
     {
       "id": "tds.syl.bon",
@@ -386,12 +759,24 @@
       "text": "bou"
     },
     {
+      "id": "tds.syl.bus",
+      "text": "bus"
+    },
+    {
       "id": "tds.syl.ca",
       "text": "ca"
     },
     {
       "id": "tds.syl.car",
       "text": "car"
+    },
+    {
+      "id": "tds.syl.cas",
+      "text": "cas"
+    },
+    {
+      "id": "tds.syl.cent",
+      "text": "cent"
     },
     {
       "id": "tds.syl.cesse",
@@ -406,6 +791,18 @@
       "text": "chan"
     },
     {
+      "id": "tds.syl.chant",
+      "text": "chant"
+    },
+    {
+      "id": "tds.syl.char",
+      "text": "char"
+    },
+    {
+      "id": "tds.syl.chaud",
+      "text": "chaud"
+    },
+    {
       "id": "tds.syl.che",
       "text": "che"
     },
@@ -414,20 +811,40 @@
       "text": "chette"
     },
     {
+      "id": "tds.syl.cheu",
+      "text": "cheu"
+    },
+    {
       "id": "tds.syl.cho",
       "text": "cho"
+    },
+    {
+      "id": "tds.syl.choir",
+      "text": "choir"
     },
     {
       "id": "tds.syl.chon",
       "text": "chon"
     },
     {
+      "id": "tds.syl.chou",
+      "text": "chou"
+    },
+    {
       "id": "tds.syl.ci",
       "text": "ci"
     },
     {
+      "id": "tds.syl.cisse",
+      "text": "cisse"
+    },
+    {
       "id": "tds.syl.co",
       "text": "co"
+    },
+    {
+      "id": "tds.syl.coin",
+      "text": "coin"
     },
     {
       "id": "tds.syl.con",
@@ -438,6 +855,14 @@
       "text": "corne"
     },
     {
+      "id": "tds.syl.cou",
+      "text": "cou"
+    },
+    {
+      "id": "tds.syl.cri",
+      "text": "cri"
+    },
+    {
       "id": "tds.syl.cro",
       "text": "cro"
     },
@@ -446,8 +871,20 @@
       "text": "da"
     },
     {
+      "id": "tds.syl.daille",
+      "text": "daille"
+    },
+    {
       "id": "tds.syl.daim",
       "text": "daim"
+    },
+    {
+      "id": "tds.syl.daire",
+      "text": "daire"
+    },
+    {
+      "id": "tds.syl.dalle",
+      "text": "dalle"
     },
     {
       "id": "tds.syl.dau",
@@ -458,28 +895,96 @@
       "text": "deau"
     },
     {
+      "id": "tds.syl.dent",
+      "text": "dent"
+    },
+    {
+      "id": "tds.syl.deux",
+      "text": "deux"
+    },
+    {
+      "id": "tds.syl.dien",
+      "text": "dien"
+    },
+    {
       "id": "tds.syl.dile",
       "text": "dile"
+    },
+    {
+      "id": "tds.syl.dire",
+      "text": "dire"
     },
     {
       "id": "tds.syl.do",
       "text": "do"
     },
     {
+      "id": "tds.syl.don",
+      "text": "don"
+    },
+    {
+      "id": "tds.syl.douille",
+      "text": "douille"
+    },
+    {
       "id": "tds.syl.dra",
       "text": "dra"
+    },
+    {
+      "id": "tds.syl.drap",
+      "text": "drap"
+    },
+    {
+      "id": "tds.syl.dro",
+      "text": "dro"
+    },
+    {
+      "id": "tds.syl.dule",
+      "text": "dule"
+    },
+    {
+      "id": "tds.syl.dure",
+      "text": "dure"
     },
     {
       "id": "tds.syl.e",
       "text": "é"
     },
     {
+      "id": "tds.syl.en",
+      "text": "en"
+    },
+    {
       "id": "tds.syl.es",
       "text": "es"
     },
     {
+      "id": "tds.syl.eux",
+      "text": "eux"
+    },
+    {
+      "id": "tds.syl.fac",
+      "text": "fac"
+    },
+    {
       "id": "tds.syl.fan",
       "text": "fan"
+    },
+    {
+      "id": "tds.syl.fane",
+      "text": "fane"
+    },
+    {
+      "id": "tds.syl.faon",
+      "text": "faon"
+    },
+    {
+      "id": "tds.syl.fau",
+      "text": "fau"
+    },
+    {
+      "id": "tds.syl.faux",
+      "text": "faux"
     },
     {
       "id": "tds.syl.fe",
@@ -494,6 +999,10 @@
       "text": "fin"
     },
     {
+      "id": "tds.syl.fon",
+      "text": "fon"
+    },
+    {
       "id": "tds.syl.four",
       "text": "four"
     },
@@ -506,8 +1015,68 @@
       "text": "ga"
     },
     {
+      "id": "tds.syl.gal",
+      "text": "gal"
+    },
+    {
+      "id": "tds.syl.gant",
+      "text": "gant"
+    },
+    {
+      "id": "tds.syl.gar",
+      "text": "gar"
+    },
+    {
+      "id": "tds.syl.gens",
+      "text": "gens"
+    },
+    {
+      "id": "tds.syl.geur",
+      "text": "geur"
+    },
+    {
       "id": "tds.syl.gi",
       "text": "gi"
+    },
+    {
+      "id": "tds.syl.git",
+      "text": "gît"
+    },
+    {
+      "id": "tds.syl.gleur",
+      "text": "gleur"
+    },
+    {
+      "id": "tds.syl.glou",
+      "text": "glou"
+    },
+    {
+      "id": "tds.syl.gna",
+      "text": "gna"
+    },
+    {
+      "id": "tds.syl.gnal",
+      "text": "gnal"
+    },
+    {
+      "id": "tds.syl.gneau",
+      "text": "gneau"
+    },
+    {
+      "id": "tds.syl.gnet",
+      "text": "gnet"
+    },
+    {
+      "id": "tds.syl.gneur",
+      "text": "gneur"
+    },
+    {
+      "id": "tds.syl.gnoire",
+      "text": "gnoire"
+    },
+    {
+      "id": "tds.syl.gnol",
+      "text": "gnol"
     },
     {
       "id": "tds.syl.gnon",
@@ -526,6 +1095,14 @@
       "text": "gou"
     },
     {
+      "id": "tds.syl.greu",
+      "text": "greu"
+    },
+    {
+      "id": "tds.syl.gro",
+      "text": "gro"
+    },
+    {
       "id": "tds.syl.he",
       "text": "hé"
     },
@@ -534,12 +1111,28 @@
       "text": "hi"
     },
     {
+      "id": "tds.syl.i",
+      "text": "i"
+    },
+    {
       "id": "tds.syl.ja",
       "text": "ja"
     },
     {
       "id": "tds.syl.jar",
       "text": "jar"
+    },
+    {
+      "id": "tds.syl.joindre",
+      "text": "joindre"
+    },
+    {
+      "id": "tds.syl.jonc",
+      "text": "jonc"
+    },
+    {
+      "id": "tds.syl.jondre",
+      "text": "jondre"
     },
     {
       "id": "tds.syl.ju",
@@ -562,6 +1155,14 @@
       "text": "lade"
     },
     {
+      "id": "tds.syl.lain",
+      "text": "lain"
+    },
+    {
+      "id": "tds.syl.laine",
+      "text": "laine"
+    },
+    {
       "id": "tds.syl.lait",
       "text": "lait"
     },
@@ -570,20 +1171,60 @@
       "text": "lé"
     },
     {
+      "id": "tds.syl.leil",
+      "text": "leil"
+    },
+    {
+      "id": "tds.syl.leine",
+      "text": "leine"
+    },
+    {
+      "id": "tds.syl.leur",
+      "text": "leur"
+    },
+    {
       "id": "tds.syl.li",
       "text": "li"
+    },
+    {
+      "id": "tds.syl.lien",
+      "text": "lien"
+    },
+    {
+      "id": "tds.syl.lion",
+      "text": "lion"
     },
     {
       "id": "tds.syl.lo",
       "text": "lo"
     },
     {
+      "id": "tds.syl.loi",
+      "text": "loi"
+    },
+    {
+      "id": "tds.syl.loin",
+      "text": "loin"
+    },
+    {
+      "id": "tds.syl.loir",
+      "text": "loir"
+    },
+    {
       "id": "tds.syl.lon",
       "text": "lon"
     },
     {
+      "id": "tds.syl.lourd",
+      "text": "lourd"
+    },
+    {
       "id": "tds.syl.lu",
       "text": "lu"
+    },
+    {
+      "id": "tds.syl.lune",
+      "text": "lune"
     },
     {
       "id": "tds.syl.ma",
@@ -594,6 +1235,10 @@
       "text": "mai"
     },
     {
+      "id": "tds.syl.main",
+      "text": "main"
+    },
+    {
       "id": "tds.syl.mate",
       "text": "mate"
     },
@@ -602,8 +1247,24 @@
       "text": "me"
     },
     {
+      "id": "tds.syl.meau",
+      "text": "meau"
+    },
+    {
+      "id": "tds.syl.mee",
+      "text": "mée"
+    },
+    {
       "id": "tds.syl.mel",
       "text": "mel"
+    },
+    {
+      "id": "tds.syl.ment",
+      "text": "ment"
+    },
+    {
+      "id": "tds.syl.meurt",
+      "text": "meurt"
     },
     {
       "id": "tds.syl.mi",
@@ -614,12 +1275,36 @@
       "text": "mo"
     },
     {
+      "id": "tds.syl.moi",
+      "text": "moi"
+    },
+    {
+      "id": "tds.syl.moin",
+      "text": "moin"
+    },
+    {
+      "id": "tds.syl.moindre",
+      "text": "moindre"
+    },
+    {
+      "id": "tds.syl.mon",
+      "text": "mon"
+    },
+    {
       "id": "tds.syl.mou",
       "text": "mou"
     },
     {
+      "id": "tds.syl.mouille",
+      "text": "mouille"
+    },
+    {
       "id": "tds.syl.mous",
       "text": "mous"
+    },
+    {
+      "id": "tds.syl.mu",
+      "text": "mu"
     },
     {
       "id": "tds.syl.na",
@@ -638,20 +1323,128 @@
       "text": "nas"
     },
     {
+      "id": "tds.syl.natte",
+      "text": "natte"
+    },
+    {
+      "id": "tds.syl.naute",
+      "text": "naute"
+    },
+    {
+      "id": "tds.syl.neau",
+      "text": "neau"
+    },
+    {
+      "id": "tds.syl.nette",
+      "text": "nette"
+    },
+    {
+      "id": "tds.syl.nil",
+      "text": "nil"
+    },
+    {
+      "id": "tds.syl.nille",
+      "text": "nille"
+    },
+    {
       "id": "tds.syl.no",
       "text": "no"
+    },
+    {
+      "id": "tds.syl.noire",
+      "text": "noire"
+    },
+    {
+      "id": "tds.syl.non",
+      "text": "non"
+    },
+    {
+      "id": "tds.syl.nouille",
+      "text": "nouille"
+    },
+    {
+      "id": "tds.syl.noule",
+      "text": "noule"
+    },
+    {
+      "id": "tds.syl.nuire",
+      "text": "nuire"
+    },
+    {
+      "id": "tds.syl.oie",
+      "text": "oie"
+    },
+    {
+      "id": "tds.syl.on",
+      "text": "on"
     },
     {
       "id": "tds.syl.pa",
       "text": "pa"
     },
     {
+      "id": "tds.syl.pain",
+      "text": "pain"
+    },
+    {
       "id": "tds.syl.pan",
       "text": "pan"
     },
     {
+      "id": "tds.syl.par",
+      "text": "par"
+    },
+    {
+      "id": "tds.syl.pas",
+      "text": "pas"
+    },
+    {
       "id": "tds.syl.peau",
       "text": "peau"
+    },
+    {
+      "id": "tds.syl.pee",
+      "text": "pée"
+    },
+    {
+      "id": "tds.syl.pein",
+      "text": "pein"
+    },
+    {
+      "id": "tds.syl.peindre",
+      "text": "peindre"
+    },
+    {
+      "id": "tds.syl.peine",
+      "text": "peine"
+    },
+    {
+      "id": "tds.syl.pend",
+      "text": "pend"
+    },
+    {
+      "id": "tds.syl.pendre",
+      "text": "pendre"
+    },
+    {
+      "id": "tds.syl.peu",
+      "text": "peu"
+    },
+    {
+      "id": "tds.syl.peur",
+      "text": "peur"
+    },
+    {
+      "id": "tds.syl.phar",
+      "text": "phar"
+    },
+    {
+      "id": "tds.syl.phee",
+      "text": "phée"
+    },
+    {
+      "id": "tds.syl.phone",
+      "text": "phone"
     },
     {
       "id": "tds.syl.pi",
@@ -662,8 +1455,40 @@
       "text": "pin"
     },
     {
+      "id": "tds.syl.plan",
+      "text": "plan"
+    },
+    {
       "id": "tds.syl.pluie",
       "text": "pluie"
+    },
+    {
+      "id": "tds.syl.po",
+      "text": "po"
+    },
+    {
+      "id": "tds.syl.poin",
+      "text": "poin"
+    },
+    {
+      "id": "tds.syl.poire",
+      "text": "poire"
+    },
+    {
+      "id": "tds.syl.pois",
+      "text": "pois"
+    },
+    {
+      "id": "tds.syl.pondre",
+      "text": "pondre"
+    },
+    {
+      "id": "tds.syl.pone",
+      "text": "pone"
+    },
+    {
+      "id": "tds.syl.pont",
+      "text": "pont"
     },
     {
       "id": "tds.syl.pou",
@@ -686,6 +1511,22 @@
       "text": "rafe"
     },
     {
+      "id": "tds.syl.rail",
+      "text": "rail"
+    },
+    {
+      "id": "tds.syl.raille",
+      "text": "raille"
+    },
+    {
+      "id": "tds.syl.rain",
+      "text": "rain"
+    },
+    {
+      "id": "tds.syl.rang",
+      "text": "rang"
+    },
+    {
       "id": "tds.syl.rate",
       "text": "rate"
     },
@@ -694,12 +1535,40 @@
       "text": "re"
     },
     {
+      "id": "tds.syl.ree",
+      "text": "rée"
+    },
+    {
+      "id": "tds.syl.reu",
+      "text": "reu"
+    },
+    {
       "id": "tds.syl.ri",
       "text": "ri"
     },
     {
+      "id": "tds.syl.rile",
+      "text": "rile"
+    },
+    {
+      "id": "tds.syl.rille",
+      "text": "rille"
+    },
+    {
       "id": "tds.syl.ro",
       "text": "ro"
+    },
+    {
+      "id": "tds.syl.roi",
+      "text": "roi"
+    },
+    {
+      "id": "tds.syl.roir",
+      "text": "roir"
+    },
+    {
+      "id": "tds.syl.ros",
+      "text": "ros"
     },
     {
       "id": "tds.syl.rotte",
@@ -710,60 +1579,208 @@
       "text": "rou"
     },
     {
+      "id": "tds.syl.rouille",
+      "text": "rouille"
+    },
+    {
+      "id": "tds.syl.route",
+      "text": "route"
+    },
+    {
       "id": "tds.syl.sa",
       "text": "sa"
+    },
+    {
+      "id": "tds.syl.sait",
+      "text": "sait"
+    },
+    {
+      "id": "tds.syl.seau",
+      "text": "seau"
+    },
+    {
+      "id": "tds.syl.sein",
+      "text": "sein"
+    },
+    {
+      "id": "tds.syl.ser",
+      "text": "ser"
+    },
+    {
+      "id": "tds.syl.sette",
+      "text": "sette"
+    },
+    {
+      "id": "tds.syl.seuil",
+      "text": "seuil"
+    },
+    {
+      "id": "tds.syl.seur",
+      "text": "seur"
+    },
+    {
+      "id": "tds.syl.si",
+      "text": "si"
     },
     {
       "id": "tds.syl.sien",
       "text": "sien"
     },
     {
+      "id": "tds.syl.so",
+      "text": "so"
+    },
+    {
+      "id": "tds.syl.soi",
+      "text": "soi"
+    },
+    {
+      "id": "tds.syl.soir",
+      "text": "soir"
+    },
+    {
+      "id": "tds.syl.son",
+      "text": "son"
+    },
+    {
       "id": "tds.syl.sou",
       "text": "sou"
+    },
+    {
+      "id": "tds.syl.sour",
+      "text": "sour"
     },
     {
       "id": "tds.syl.ta",
       "text": "ta"
     },
     {
+      "id": "tds.syl.tagne",
+      "text": "tagne"
+    },
+    {
+      "id": "tds.syl.taille",
+      "text": "taille"
+    },
+    {
+      "id": "tds.syl.taine",
+      "text": "taine"
+    },
+    {
+      "id": "tds.syl.tane",
+      "text": "tane"
+    },
+    {
+      "id": "tds.syl.te",
+      "text": "té"
+    },
+    {
       "id": "tds.syl.teau",
       "text": "teau"
+    },
+    {
+      "id": "tds.syl.teille",
+      "text": "teille"
+    },
+    {
+      "id": "tds.syl.teindre",
+      "text": "teindre"
     },
     {
       "id": "tds.syl.teint",
       "text": "teint"
     },
     {
+      "id": "tds.syl.telle",
+      "text": "telle"
+    },
+    {
+      "id": "tds.syl.tendre",
+      "text": "tendre"
+    },
+    {
+      "id": "tds.syl.ter",
+      "text": "ter"
+    },
+    {
+      "id": "tds.syl.teuil",
+      "text": "teuil"
+    },
+    {
+      "id": "tds.syl.teur",
+      "text": "teur"
+    },
+    {
       "id": "tds.syl.ti",
       "text": "ti"
+    },
+    {
+      "id": "tds.syl.tine",
+      "text": "tine"
     },
     {
       "id": "tds.syl.tique",
       "text": "tique"
     },
     {
+      "id": "tds.syl.tiste",
+      "text": "tiste"
+    },
+    {
       "id": "tds.syl.to",
       "text": "to"
+    },
+    {
+      "id": "tds.syl.toile",
+      "text": "toile"
+    },
+    {
+      "id": "tds.syl.toir",
+      "text": "toir"
     },
     {
       "id": "tds.syl.ton",
       "text": "ton"
     },
     {
+      "id": "tds.syl.tondre",
+      "text": "tondre"
+    },
+    {
       "id": "tds.syl.tor",
       "text": "tor"
+    },
+    {
+      "id": "tds.syl.tour",
+      "text": "tour"
+    },
+    {
+      "id": "tds.syl.trah",
+      "text": "trah"
     },
     {
       "id": "tds.syl.tre",
       "text": "tré"
     },
     {
+      "id": "tds.syl.tro",
+      "text": "tro"
+    },
+    {
       "id": "tds.syl.tron",
       "text": "tron"
     },
     {
+      "id": "tds.syl.tu",
+      "text": "tu"
+    },
+    {
       "id": "tds.syl.tue",
       "text": "tue"
+    },
+    {
+      "id": "tds.syl.tuile",
+      "text": "tuile"
     },
     {
       "id": "tds.syl.ture",
@@ -774,6 +1791,18 @@
       "text": "va"
     },
     {
+      "id": "tds.syl.vail",
+      "text": "vail"
+    },
+    {
+      "id": "tds.syl.vain",
+      "text": "vain"
+    },
+    {
+      "id": "tds.syl.vaine",
+      "text": "vaine"
+    },
+    {
       "id": "tds.syl.val",
       "text": "val"
     },
@@ -782,8 +1811,40 @@
       "text": "vé"
     },
     {
+      "id": "tds.syl.veil",
+      "text": "veil"
+    },
+    {
+      "id": "tds.syl.vent",
+      "text": "vent"
+    },
+    {
+      "id": "tds.syl.veu",
+      "text": "veu"
+    },
+    {
+      "id": "tds.syl.voit",
+      "text": "voit"
+    },
+    {
       "id": "tds.syl.von",
       "text": "von"
+    },
+    {
+      "id": "tds.syl.vou",
+      "text": "vou"
+    },
+    {
+      "id": "tds.syl.vrai",
+      "text": "vrai"
+    },
+    {
+      "id": "tds.syl.vreuil",
+      "text": "vreuil"
+    },
+    {
+      "id": "tds.syl.vrille",
+      "text": "vrille"
     },
     {
       "id": "tds.syl.yon",
@@ -794,12 +1855,20 @@
       "text": "zé"
     },
     {
+      "id": "tds.syl.zeau",
+      "text": "zeau"
+    },
+    {
       "id": "tds.syl.zon",
       "text": "zon"
     },
     {
       "id": "tds.syl.zor",
       "text": "zor"
+    },
+    {
+      "id": "tds.syl.zy",
+      "text": "zy"
     }
   ]
 }
