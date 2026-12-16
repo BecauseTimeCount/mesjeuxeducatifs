@@ -1,7 +1,8 @@
 // ============================================================
-// Le Train des Syllabes 🚂 — phonologie 100 % auditive.
+// Le Train des Syllabes 🚂 — phonologie 100 % auditive, puis lecture.
 // Le mot n'est JAMAIS affiché : l'enfant l'entend, assemble des
 // wagons-syllabes derrière la locomotive, puis tire le sifflet.
+// Aux derniers paliers les wagons se taisent : il faut les lire.
 // Le train relit la composition wagon par wagon… et part
 // joyeusement si c'est bon, ou déraille comiquement sinon.
 // ============================================================
@@ -12,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
+import { reopenTiers } from '@/engine/tiers'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
@@ -28,6 +30,7 @@ import corpusJson from './corpus.json'
 import {
   DEFAULT_SAVE,
   ITEMS_PER_RUN,
+  TIER_COUNT,
   applyRunToSave,
   genItem,
   itemKey,
@@ -89,6 +92,9 @@ const TIERS: readonly TierDef[] = [
   { tier: 1, name: 'Le petit train', emoji: '🚃', consigneId: 'tds.consigne.t1' },
   { tier: 2, name: 'Le grand train', emoji: '🚞', consigneId: 'tds.consigne.t2' },
   { tier: 3, name: 'Le train magique', emoji: '✨', consigneId: 'tds.consigne.t3' },
+  { tier: 4, name: 'Le train muet', emoji: '🤫', consigneId: 'tds.consigne.t4' },
+  { tier: 5, name: 'Le train des jumeaux', emoji: '👯', consigneId: 'tds.consigne.t5' },
+  { tier: 6, name: 'Le train express', emoji: '🚄', consigneId: 'tds.consigne.t6' },
 ]
 
 function sleep(ms: number): Promise<void> {
@@ -107,9 +113,11 @@ interface WagonProps {
   ghost?: boolean
   derailed?: boolean
   big?: boolean
+  /** Palier de lecture, après une erreur : le wagon dit sa syllabe quand on le touche */
+  speaking?: boolean
 }
 
-function Wagon({ text, onClick, highlighted, hinted, ghost, derailed, big }: WagonProps) {
+function Wagon({ text, onClick, highlighted, hinted, ghost, derailed, big, speaking }: WagonProps) {
   return (
     <button
       type="button"
@@ -130,6 +138,11 @@ function Wagon({ text, onClick, highlighted, hinted, ghost, derailed, big }: Wag
       }}
     >
       <span>{text}</span>
+      {speaking && (
+        <span aria-hidden="true" className="absolute -top-3 -right-2 text-xl">
+          🔊
+        </span>
+      )}
       <span aria-hidden="true" className="absolute -bottom-2 flex w-full justify-around px-2">
         <span className="h-3 w-3 rounded-full bg-ink" />
         <span className="h-3 w-3 rounded-full bg-ink" />
@@ -177,7 +190,7 @@ function HomeScreen({ save, tier, onSelectTier, onPlay }: HomeProps) {
         Écoute le mot, accroche les wagons… et en route !
       </p>
 
-      <div className="grid w-full max-w-md grid-cols-2 gap-3">
+      <div className="grid w-full max-w-md grid-cols-2 gap-3 sm:max-w-3xl sm:grid-cols-4">
         {TIERS.map((t) => {
           const locked = t.tier > save.unlockedTier
           const stars = save.bestStars[String(t.tier)] ?? 0
@@ -208,7 +221,13 @@ function HomeScreen({ save, tier, onSelectTier, onPlay }: HomeProps) {
         })}
       </div>
 
-      <BigButton variant="accent" accent={ACCENT} onClick={onPlay} className="px-10 py-4 text-2xl">
+      {/* Sept paliers débordent d'un téléphone : le bouton reste en vue */}
+      <BigButton
+        variant="accent"
+        accent={ACCENT}
+        onClick={onPlay}
+        className="sticky bottom-3 z-10 px-10 py-4 text-2xl"
+      >
         🚂 Jouer !
       </BigButton>
     </div>
@@ -252,6 +271,8 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
   const [departing, setDeparting] = useState(false)
   const [derailed, setDerailed] = useState(false)
   const [reveal, setReveal] = useState(false)
+  /** Lecture : les wagons se taisent jusqu'à la première erreur. */
+  const [wagonsSpeak, setWagonsSpeak] = useState(false)
 
   const firstTryRef = useRef(true)
   const failsRef = useRef(0)
@@ -281,6 +302,7 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
       switch (it.kind) {
         case 'scander':
         case 'fusion':
+        case 'lecture':
           parts.push(entry('tds.jeu.ecoute'), wordEntry(it.word))
           break
         case 'pseudo':
@@ -333,7 +355,7 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
 
   function tapWagon(i: number): void {
     if (phase !== 'build' || built.includes(i)) return
-    void say(sylEntry(pool[i]))
+    if (item.kind !== 'lecture' || wagonsSpeak) void say(sylEntry(pool[i]))
     if (built.length >= answer.length) {
       sfx('tap')
       return
@@ -365,6 +387,8 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
     setReveal(true)
     setDeparting(true)
     sfx('whoosh')
+    // Lecture : après les syllabes lues une à une, le mot entier.
+    if (item.kind === 'lecture') void say(wordEntry(item.word), { brief: true })
     later(() => setFeedback('success'), 650)
   }
 
@@ -436,8 +460,14 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
     } else {
       // « Mais moi, j'ai dit : » + la cible (mot entier, ou syllabes attendues)
       const target: CorpusEntry[] =
-        item.kind === 'fusion' ? [wordEntry(item.word)] : item.answer.map(sylEntry)
+        item.kind === 'fusion' || item.kind === 'lecture'
+          ? [wordEntry(item.word)]
+          : item.answer.map(sylEntry)
       const parts = [entry('tds.fb.mais-dit'), ...target]
+      if (item.kind === 'lecture' && !wagonsSpeak) {
+        setWagonsSpeak(true)
+        parts.push(entry('tds.fb.wagons-parlent'))
+      }
       if (showHint) parts.push(entry('tds.fb.indice'))
       void playSeq(parts)
     }
@@ -456,6 +486,7 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
     firstTryRef.current = true
     failsRef.current = 0
     setHint(false)
+    setWagonsSpeak(false)
     setReveal(false)
     setDeparting(false)
     setDerailed(false)
@@ -608,6 +639,7 @@ function PlayScreen({ tier, onEnd, onProgress, replayRef }: PlayProps) {
                   onClick={() => tapWagon(i)}
                   ghost={attached}
                   hinted={hinted}
+                  speaking={wagonsSpeak && !attached}
                 />
               )
             })}
@@ -653,11 +685,14 @@ export default function TrainDesSyllabes() {
     let alive = true
     void pget<SaveState>(SAVE_KEY).then((s) => {
       if (alive && s) {
-        setSave({
+        const saved = {
           ...DEFAULT_SAVE,
           ...s,
           bestStars: { ...DEFAULT_SAVE.bestStars, ...s.bestStars },
-        })
+        }
+        const merged = reopenTiers(saved, TIER_COUNT)
+        setSave(merged)
+        setTier(merged.unlockedTier as Tier)
       }
     })
     return () => {

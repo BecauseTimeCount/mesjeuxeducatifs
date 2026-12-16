@@ -60,7 +60,7 @@ comme par les payants (qui veulent des comptes) — parce que ce site n'a rien �
 Chaque choix de conception s'appuie sur les programmes officiels et la recherche :
 
 - **Programmes 2025** (BO n°41 du 31 octobre 2024, en vigueur depuis la rentrée 2025) :
-  les 115 compétences de la carte reprennent les libellés officiels — approche graphémique
+  les 118 compétences de la carte reprennent les libellés officiels — approche graphémique
   stricte au CP, attendus annuels et périodes P1-P5, 10 problèmes par semaine avec
   modélisation en barres (méthode de Singapour), nouveau domaine « motifs organisés » en
   maternelle (pré-algèbre), cibles de fluence chiffrées, fractions précoces au CE1.

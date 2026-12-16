@@ -29,6 +29,12 @@ export interface Word {
   clipId: string
 }
 
+/** Mot des paliers de lecture : il fait lire un son précis. */
+export interface ReadingWord extends Word {
+  /** Le son travaillé, tel qu'il s'écrit dans une des syllabes (« oi ») */
+  focus: string
+}
+
 const ACCENT_MAP: Readonly<Record<string, string>> = {
   à: 'a', â: 'a', ä: 'a',
   é: 'e', è: 'e', ê: 'e', ë: 'e',
@@ -47,7 +53,9 @@ export function sanitize(s: string): string {
 }
 
 // Format : [mot, emoji, ...syllabes] — syllabe : 'graphie' ou 'graphie=prononciation'
-const RAW: ReadonlyArray<readonly [string, string, ...string[]]> = [
+type RawWord = readonly [string, string, ...string[]]
+
+const RAW: readonly RawWord[] = [
   // ---------- 2 syllabes orales ----------
   ['chapeau', '🎩', 'cha', 'peau'],
   ['bateau', '⛵', 'ba', 'teau'],
@@ -127,13 +135,186 @@ function buildSyllable(spec: string): Syllable {
   return { g, say, clipId: `tds.syl.${sanitize(say)}` }
 }
 
-/** Tout le lexique du jeu (~68 mots familiers, 2 ou 3 syllabes orales). */
-export const WORDS: readonly Word[] = RAW.map(([word, emoji, ...specs]) => ({
-  word,
-  emoji,
-  syllables: specs.map(buildSyllable),
-  clipId: `tds.mot.${sanitize(word)}`,
-}))
+function buildWord([word, emoji, ...specs]: RawWord): Word {
+  return {
+    word,
+    emoji,
+    syllables: specs.map(buildSyllable),
+    clipId: `tds.mot.${sanitize(word)}`,
+  }
+}
+
+/** Le lexique des paliers à l'oreille (~68 mots familiers, 2 ou 3 syllabes orales). */
+export const WORDS: readonly Word[] = RAW.map(buildWord)
+
+// ------------------------------------------------------------
+// Paliers de lecture : les wagons se taisent, l'enfant les lit.
+// Mots rangés par son travaillé (« oi »), écrit tel quel dans une
+// des syllabes. La voix lit souvent mal une syllabe seule (« pa »
+// devient « pé-a », « fan » devient « fane ») : on lui donne alors
+// un vrai mot de même son (« pas », « faon »).
+// ------------------------------------------------------------
+
+export type ReadingTier = 4 | 5 | 6
+
+const READING_RAW: Readonly<Record<ReadingTier, Readonly<Record<string, readonly RawWord[]>>>> = {
+  // Un son nouveau, une seule écriture
+  4: {
+    oi: [
+      ['voiture', '🚗', 'voi=voit', 'ture'],
+      ['étoile', '⭐', 'é', 'toile'],
+      ['miroir', '🪞', 'mi', 'roir'],
+      ['poisson', '🐟', 'pois', 'son'],
+      ['mouchoir', '🤧', 'mou', 'choir'],
+      ['patinoire', '⛸️', 'pa=pas', 'ti', 'noire'],
+    ],
+    eu: [
+      ['cheveu', '💇', 'che=cheu', 'veu'],
+      ['facteur', '📬', 'fac', 'teur'],
+      ['couleur', '🎨', 'cou', 'leur'],
+      ['danseur', '🕺', 'dan=dent', 'seur'],
+      ['jongleur', '🤹', 'jon=jonc', 'gleur'],
+      ['nageur', '🏊', 'na', 'geur'],
+    ],
+    gn: [
+      ['montagne', '⛰️', 'mon', 'tagne'],
+      ['mignon', '🥰', 'mi', 'gnon'],
+      ['signal', '🚦', 'si', 'gnal'],
+      ['grognon', '😠', 'gro', 'gnon'],
+      ['signature', '✍️', 'si', 'gna', 'ture'],
+      ['rossignol', '🐦', 'ros', 'si', 'gnol'],
+    ],
+    oin: [
+      ['pointu', '📌', 'poin', 'tu'],
+      ['pointure', '👟', 'poin', 'ture'],
+      ['témoin', '👀', 'té', 'moin'],
+      ['recoin', '🕸️', 're=reu', 'coin'],
+      ['rejoindre', '🤝', 're=reu', 'joindre'],
+    ],
+  },
+  // Un son connu, une autre écriture
+  5: {
+    au: [
+      ['autobus', '🚌', 'au', 'to=teau', 'bus'],
+      ['autoroute', '🛣️', 'au', 'to=teau', 'route'],
+      ['saucisse', '🌭', 'sau=seau', 'cisse'],
+      ['chaussette', '🧦', 'chaus=chaud', 'sette'],
+      ['astronaute', '👨‍🚀', 'as=asse', 'tro', 'naute'],
+    ],
+    eau: [
+      ['oiseau', '🐦', 'oi=oie', 'seau=zeau'],
+      ['agneau', '🐑', 'a', 'gneau'],
+      ['chameau', '🐫', 'cha', 'meau'],
+      ['tableau', '🖼️', 'ta', 'bleau'],
+      ['manteau', '🧥', 'man=ment', 'teau'],
+      ['drapeau', '🚩', 'dra=drap', 'peau'],
+    ],
+    ai: [
+      ['maison', '🏠', 'mai', 'son=zon'],
+      ['balai', '🧹', 'ba', 'lai=lait'],
+      ['fontaine', '⛲', 'fon', 'taine'],
+      ['capitaine', '🧑‍✈️', 'ca=cas', 'pi', 'taine'],
+      ['dromadaire', '🐪', 'dro', 'ma', 'daire'],
+      ['baignoire', '🛁', 'bai=baie', 'gnoire'],
+    ],
+    ei: [
+      ['baleine', '🐋', 'ba', 'leine'],
+      ['baleineau', '🐳', 'ba', 'lei=lait', 'neau'],
+      ['beignet', '🍩', 'bei=baie', 'gnet'],
+      ['seigneur', '🤴', 'sei=sait', 'gneur'],
+    ],
+    en: [
+      ['dentiste', '🦷', 'den=dent', 'tiste'],
+      ['pendule', '🕰️', 'pen=pend', 'dule'],
+      ['menton', '🧔', 'men=ment', 'ton'],
+      ['serpent', '🐍', 'ser', 'pent=pend'],
+      ['argent', '💰', 'ar=art', 'gent=gens'],
+      ['enfant', '🧒', 'en', 'fant=faon'],
+    ],
+  },
+  // Les sons de fin de CP
+  6: {
+    ph: [
+      ['photo', '📷', 'pho=faux', 'to=teau'],
+      ['dauphin', '🐬', 'dau', 'phin=fin'],
+      ['éléphant', '🐘', 'é', 'lé', 'phant=faon'],
+      ['téléphone', '☎️', 'té', 'lé', 'phone'],
+      ['pharmacie', '💊', 'phar', 'ma', 'cie=si'],
+      ['trophée', '🏆', 'tro', 'phée'],
+    ],
+    ain: [
+      ['poulain', '🐴', 'pou', 'lain'],
+      ['copain', '👬', 'co', 'pain'],
+      ['écrivain', '✍️', 'é', 'cri', 'vain'],
+      ['terrain', '⚽', 'ter', 'rain'],
+      ['romain', '🏛️', 'ro', 'main'],
+    ],
+    ein: [
+      ['peinture', '🎨', 'pein', 'ture'],
+      ['ceinture', '🥋', 'cein=sein', 'ture'],
+      ['éteindre', '💡', 'é', 'teindre'],
+      ['repeindre', '🖌️', 're=reu', 'peindre'],
+    ],
+    ien: [
+      ['magicien', '🧙', 'ma', 'gi=gît', 'cien=sien'],
+      ['musicien', '🎻', 'mu', 'si=zy', 'cien=sien'],
+      ['gardien', '🥅', 'gar', 'dien'],
+      ['comédien', '🎭', 'co', 'mé=mée', 'dien'],
+      ['italien', '🍕', 'i', 'ta', 'lien'],
+    ],
+    ill: [
+      ['chenille', '🐛', 'che=cheu', 'nille'],
+      ['gorille', '🦍', 'go', 'rille'],
+      ['grenouille', '🐸', 'gre=greu', 'nouille'],
+      ['abeille', '🐝', 'a', 'beille'],
+      ['bouteille', '🍾', 'bou', 'teille'],
+      ['médaille', '🥇', 'mé=mée', 'daille'],
+    ],
+    il: [
+      ['soleil', '☀️', 'so', 'leil'],
+      ['réveil', '⏰', 'ré=rée', 'veil'],
+      ['fauteuil', '🛋️', 'fau', 'teuil'],
+      ['travail', '👷', 'tra=trah', 'vail'],
+      ['chevreuil', '🦌', 'che=cheu', 'vreuil'],
+    ],
+  },
+}
+
+/**
+ * Syllabes en plus, pour que chaque son travaillé ait des pièges qui lui
+ * ressemblent à l'œil (« tuile » face à « toile », « peine » face à « pein »).
+ */
+const TRAPS_RAW: Readonly<Record<ReadingTier, readonly string[]>> = {
+  4: [
+    'vou', 'von', 'tuile', 'tour', 'roi', 'boi', 'chou', 'char', 'loir', 'soir', 'toir', 'poire',
+    'nuire', 'lour=lourd', 'sour', 'glou', 'gon', 'non', 'tane', 'gal', 'moi', 'pin', 'moindre', 'jondre',
+  ],
+  5: [
+    'an', 'on', 'eu=eux', 'sou', 'soi', 'chan=chant', 'nate=natte', 'nette', 'bleu', 'peu', 'peur',
+    'meur=meurt', 'tine', 'dire', 'dure', 'la', 'loi', 'lune', 'beu', 'beau', 'deu=deux', 'don',
+    'pon=pont', 'gant',
+  ],
+  6: [
+    'po', 'phi=fi', 'plan', 'phane=fane', 'pone', 'par', 'pée', 'loin', 'laine', 'van=vent', 'vaine',
+    'ran=rang', 'rail', 'peine', 'cen=cent', 'tendre', 'tondre', 'pendre', 'pondre', 'lion', 'din=daim',
+    'nile=nil', 'noule', 'rile', 'raille', 'rouille', 'mouille', 'bille', 'belle', 'telle', 'taille',
+    'dalle', 'douille', 'val', 'vrai', 'vrille', 'seuil',
+  ],
+}
+
+export const READING_TIERS: readonly ReadingTier[] = [4, 5, 6]
+
+function readingWords(tier: ReadingTier): readonly ReadingWord[] {
+  return Object.entries(READING_RAW[tier]).flatMap(([focus, raws]) =>
+    raws.map((raw) => ({ ...buildWord(raw), focus })),
+  )
+}
+
+export const READING_WORDS: Readonly<Record<ReadingTier, readonly ReadingWord[]>> = {
+  4: readingWords(4),
+  5: readingWords(5),
+  6: readingWords(6),
+}
 
 /** Formes sans accent de tous les mots — les pseudo-mots ne doivent pas y tomber. */
 export const LEXICON_KEYS: ReadonlySet<string> = new Set(WORDS.map((w) => sanitize(w.word)))
@@ -141,20 +322,27 @@ export const LEXICON_KEYS: ReadonlySet<string> = new Set(WORDS.map((w) => saniti
 // ------------------------------------------------------------
 // Équivalences de SON entre graphies différentes : un distracteur
 // homophone d'une bonne syllabe serait injuste à l'oreille
-// (« ko » sonne comme « co »). Clés = sanitize(say).
+// (« ko » sonne comme « co »). Règles appliquées dans l'ordre à
+// sanitize(say) : sans accents, é et è se confondent, ce qui écarte
+// un piège de trop plutôt qu'un de moins.
 // ------------------------------------------------------------
-const HOMOPHONE_CANON: Readonly<Record<string, string>> = {
-  ko: 'co',
-  deau: 'do',
-  teau: 'to',
-  beau: 'bo',
-  lait: 'le',
-}
+const SOUND_RULES: ReadonlyArray<readonly [RegExp, string]> = [
+  // « vail », « veil », « teuil », « nouille » : la voyelle d'avant s'entend
+  [/([aeu])(?:il|ille)$/, '$1y'],
+  [/ille$/, 'iy'],
+  [/eau|au/g, 'o'],
+  [/ph/g, 'f'],
+  [/qu|k/g, 'c'],
+  [/(?:ain|ein)(?![aeiouy])/g, 'in'],
+  [/ien(?![aeiouyn])/g, 'iin'],
+  [/en(?![aeiouyn])/g, 'an'],
+  [/ai|ei/g, 'e'],
+  [/[tdx]$/, ''],
+]
 
 /** Clé de SON d'une syllabe : deux syllabes de même clé sonnent pareil. */
-export function soundKey(s: Syllable): string {
-  const k = sanitize(s.say)
-  return HOMOPHONE_CANON[k] ?? k
+export function soundKey(s: Pick<Syllable, 'say'>): string {
+  return SOUND_RULES.reduce((k, [from, to]) => k.replace(from, to), sanitize(s.say))
 }
 
 // ------------------------------------------------------------
@@ -171,8 +359,42 @@ function dedupeBy<T>(items: readonly T[], key: (t: T) => string): T[] {
 
 const ALL_OCCURRENCES: readonly Syllable[] = WORDS.flatMap((w) => w.syllables)
 
-/** Syllabes uniques par clip (pour générer le corpus audio). */
-export const SYLLABLES_BY_CLIP: readonly Syllable[] = dedupeBy(ALL_OCCURRENCES, (s) => s.clipId)
+/** Les syllabes d'un palier de lecture : celles de ses mots, plus ses pièges. */
+function readingOccurrences(tier: ReadingTier): readonly Syllable[] {
+  return [
+    ...READING_WORDS[tier].flatMap((w) => w.syllables),
+    ...TRAPS_RAW[tier].map(buildSyllable),
+  ]
+}
+
+/** Tous les mots et toutes les syllabes du jeu, une fois par clip (pour le corpus audio). */
+export const WORDS_BY_CLIP: readonly Word[] = dedupeBy(
+  [...WORDS, ...READING_TIERS.flatMap((t) => READING_WORDS[t])],
+  (w) => w.clipId,
+)
+export const SYLLABLES_BY_CLIP: readonly Syllable[] = dedupeBy(
+  [...ALL_OCCURRENCES, ...READING_TIERS.flatMap(readingOccurrences)],
+  (s) => s.clipId,
+)
+
+/**
+ * Syllabes pièges d'un palier de lecture : les siennes et celles des paliers
+ * d'avant, une fois par graphie. Pas de « son » de « maison » : il se dit
+ * « zon », le wagon seul ne dirait pas ce qu'il montre.
+ */
+function readingTraps(tier: ReadingTier): readonly Syllable[] {
+  const own = READING_TIERS.filter((t) => t <= tier).flatMap(readingOccurrences)
+  return dedupeBy(
+    own.filter((s) => !(s.g.startsWith('s') && s.say.startsWith('z'))),
+    (s) => s.g,
+  )
+}
+
+export const READING_TRAPS: Readonly<Record<ReadingTier, readonly Syllable[]>> = {
+  4: readingTraps(4),
+  5: readingTraps(5),
+  6: readingTraps(6),
+}
 
 /**
  * Candidates distracteurs : une syllabe par graphie distincte. Quand une même
@@ -216,6 +438,18 @@ export const GAME_ENTRIES: readonly GameEntry[] = [
     id: 'tds.consigne.t3',
     text: 'Ici, Plume invente des mots rigolos, et parfois on enlève une syllabe ! Écoute bien.',
   },
+  {
+    id: 'tds.consigne.t4',
+    text: 'Ici, les wagons se taisent ! Écoute le mot, puis lis les wagons pour trouver les bons.',
+  },
+  {
+    id: 'tds.consigne.t5',
+    text: 'Attention, un même son peut s’écrire de plusieurs façons ! Écoute le mot, puis lis bien les wagons.',
+  },
+  {
+    id: 'tds.consigne.t6',
+    text: 'Voici les plus grands sons ! Écoute le mot, puis lis chaque wagon jusqu’au bout.',
+  },
   { id: 'tds.jeu.ecoute', text: 'Écoute bien le mot !' },
   { id: 'tds.jeu.en-route', text: 'En route !', voice: 'eloise' },
   { id: 'tds.t3.pseudo-intro', text: 'J’invente un mot rigolo ! Écoute :', voice: 'eloise' },
@@ -225,6 +459,7 @@ export const GAME_ENTRIES: readonly GameEntry[] = [
   { id: 'tds.fb.deraille', text: 'Oh là là, le train déraille !', voice: 'eloise' },
   { id: 'tds.fb.mais-dit', text: 'Mais moi, j’ai dit :', voice: 'eloise' },
   { id: 'tds.fb.reecoute', text: 'Réécoute bien le mot :' },
+  { id: 'tds.fb.wagons-parlent', text: 'Maintenant, les wagons parlent ! Touche-les pour les entendre.', voice: 'eloise' },
   { id: 'tds.fb.indice', text: 'Regarde, un wagon clignote pour t’aider !', voice: 'eloise' },
   { id: 'tds.fb.indice-tambour', text: 'Écoute ! Je tape les syllabes avec toi.', voice: 'eloise' },
   { id: 'tds.fb.parti', text: 'Et le train s’en va ! Tchou, tchou !', voice: 'eloise' },

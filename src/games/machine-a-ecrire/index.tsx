@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { preloadClips, say, sfx } from '@/engine/audio'
+import { preloadClips, say, sfx, stopSpeech } from '@/engine/audio'
 import { recordAttempt } from '@/engine/mastery'
 import { pget, pset } from '@/engine/storage'
+import { reopenTiers } from '@/engine/tiers'
 import type { CorpusEntry, GameMeta, LevelResult } from '@/engine/types'
 import { GAMES_BY_ID } from '@/games.manifest'
 import {
@@ -17,10 +18,14 @@ import {
 } from '@/ui'
 import corpus from './corpus.json'
 import {
+  DEFAULT_SAVE,
   KEYBOARDS,
+  NEW_GRAPHEMES,
   RUN_LENGTH,
+  TIERS,
   TIER_INFO,
   TIER_SKILLS,
+  applyRunToSave,
   correctPrefixLen,
   generateRun,
   isDigraphKey,
@@ -30,11 +35,13 @@ import {
   keyClipId,
   nextExpected,
   pushReview,
+  soundsRight,
   starsFor,
   takeReview,
   targetClipId,
   validate,
   type MaeRun,
+  type MaeSave,
   type MaeTarget,
   type MaeTier,
 } from './logic'
@@ -57,7 +64,6 @@ const META: GameMeta = GAMES_BY_ID.get('machine-a-ecrire') ?? {
 }
 
 const ACCENT = META.accent
-const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
 
 // ---------- Accès typé au corpus du jeu ----------
 
@@ -93,16 +99,7 @@ function keyEntry(g: string): CorpusEntry {
 
 // ---------- Persistance ----------
 
-interface MaeSave {
-  bestStars: Record<string, 0 | 1 | 2 | 3>
-  unlockedTier: number
-  runs: number
-  /** File de répétition espacée : mots ratés, par palier */
-  reviewQueue: Record<string, string[]>
-}
-
 const SAVE_KEY = 'game:machine-a-ecrire'
-const DEFAULT_SAVE: MaeSave = { bestStars: {}, unlockedTier: 0, runs: 0, reviewQueue: {} }
 
 type Phase = 'home' | 'play' | 'end'
 
@@ -120,14 +117,17 @@ export default function MachineAEcrire() {
   const [runId, setRunId] = useState(0)
   const [result, setResult] = useState<LevelResult | null>(null)
   const [done, setDone] = useState(0)
+  /** Explication d'erreur en cours : de quoi l'écourter (bouton ⏭️ du GameShell) */
+  const [skipExplain, setSkipExplain] = useState<(() => void) | null>(null)
   const replayRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     void pget<MaeSave>(SAVE_KEY).then((s) => {
       if (!s) return
-      const merged: MaeSave = { ...DEFAULT_SAVE, ...s }
+      const merged = reopenTiers({ ...DEFAULT_SAVE, ...s }, TIERS.length)
       saveRef.current = merged
       setSave(merged)
+      setTier(merged.unlockedTier as MaeTier)
     })
   }, [])
 
@@ -188,19 +188,11 @@ export default function MachineAEcrire() {
       const total = run.items.length
       const stars = starsFor(firstTryCorrect, total)
       const s = saveRef.current
-      const key = String(tier)
-      const best = s.bestStars[key] ?? 0
-      const next: MaeSave = {
-        ...s,
-        runs: s.runs + 1,
-        bestStars: { ...s.bestStars, [key]: stars > best ? stars : best },
-      }
-      const unlocks = stars >= 2 && tier < 3 && s.unlockedTier === tier
-      if (unlocks) next.unlockedTier = tier + 1
+      const next = applyRunToSave(s, tier, stars)
       commitSave(next)
       setResult({ gameId: META.id, stars, firstTryCorrect, total })
       setPhase('end')
-      if (unlocks) {
+      if (next.unlockedTier > s.unlockedTier) {
         window.setTimeout(() => {
           void say(uiEntry('ui.nouveau-niveau'))
         }, 2600)
@@ -213,11 +205,16 @@ export default function MachineAEcrire() {
     replayRef.current = fn
   }, [])
 
+  const registerSkip = useCallback((fn: (() => void) | null) => {
+    setSkipExplain(() => fn)
+  }, [])
+
   return (
     <GameShell
       meta={META}
       hud={phase === 'play' ? <ProgressDots total={RUN_LENGTH} done={done} /> : undefined}
       onReplayInstruction={phase === 'play' ? () => replayRef.current?.() : undefined}
+      onSkip={skipExplain ?? undefined}
     >
       {phase === 'home' && (
         <HomeScreen save={save} tier={tier} onSelectTier={selectTier} onPlay={() => startRun(tier)} />
@@ -231,6 +228,7 @@ export default function MachineAEcrire() {
           reviewCount={run.reviewCount}
           onProgress={setDone}
           registerReplay={registerReplay}
+          registerSkip={registerSkip}
           onFailWord={handleFailWord}
           onEnd={handleEnd}
         />
@@ -269,7 +267,7 @@ function HomeScreen({ save, tier, onSelectTier, onPlay }: HomeScreenProps) {
         Écoute le son… et tape-le sur la machine magique !
       </p>
 
-      <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+      <div className="grid w-full max-w-lg grid-cols-2 gap-3 sm:max-w-3xl sm:grid-cols-4">
         {TIERS.map((t) => {
           const locked = t > save.unlockedTier
           const stars = save.bestStars[String(t)] ?? 0
@@ -299,7 +297,13 @@ function HomeScreen({ save, tier, onSelectTier, onPlay }: HomeScreenProps) {
         })}
       </div>
 
-      <BigButton variant="accent" accent={ACCENT} onClick={onPlay} className="px-12 text-2xl">
+      {/* Sept paliers débordent d'un téléphone : le bouton reste en vue */}
+      <BigButton
+        variant="accent"
+        accent={ACCENT}
+        onClick={onPlay}
+        className="sticky bottom-3 z-10 px-12 text-2xl"
+      >
         ▶️ Jouer !
       </BigButton>
     </div>
@@ -316,6 +320,8 @@ interface PlayScreenProps {
   reviewCount: number
   onProgress: (done: number) => void
   registerReplay: (fn: () => void) => void
+  /** Pendant une explication d'erreur : de quoi l'écourter ; null quand elle finit */
+  registerSkip: (fn: (() => void) | null) => void
   onFailWord: (word: string) => void
   onEnd: (firstTryCorrect: number) => void
 }
@@ -326,6 +332,7 @@ function PlayScreen({
   reviewCount,
   onProgress,
   registerReplay,
+  registerSkip,
   onFailWord,
   onEnd,
 }: PlayScreenProps) {
@@ -342,8 +349,11 @@ function PlayScreen({
   const firstTryRef = useRef(true)
   const firstTryCorrectRef = useRef(0)
   const aliveRef = useRef(true)
+  const skippedRef = useRef(false)
 
   const item = items[idx]
+  /** Paliers de mots : l'image donne le sens, et la machine relit le mot imprimé */
+  const wordTier = tier >= 3
 
   useEffect(() => {
     aliveRef.current = true
@@ -424,8 +434,8 @@ function PlayScreen({
       else onFailWord(item.word)
       sfx('levelup')
       setStamp(true)
-      if (tier === 3) {
-        // Au palier mots : la machine relit le mot complet imprimé.
+      if (wordTier) {
+        // Aux paliers de mots : la machine relit le mot complet imprimé.
         await say(cibleEntry(item))
       }
       if (!aliveRef.current) return
@@ -438,25 +448,37 @@ function PlayScreen({
     setShake(true)
     setFeedback('retry')
     const prefix = correctPrefixLen(typed, item)
-    await say(C('mae.reaction.tu-as-ecrit'))
-    for (const g of typed) {
-      if (!aliveRef.current) return
-      await say(keyEntry(g), { interrupt: false })
-    }
-    if (!aliveRef.current) return
-    await say(C('mae.reaction.moi-jai-dit'), { interrupt: false })
-    await say(cibleEntry(item), { interrupt: false })
-    if (!aliveRef.current) return
     const nextFails = fails + 1
-    if (nextFails === 2) {
-      await say(C('mae.reaction.indice'), { interrupt: false })
-      if (!aliveRef.current) return
+    // « bato » pour « bateau » : relire les touches n'apprendrait rien, elles
+    // se disent pareil. C'est le nombre de lettres qui tranche.
+    const lines = soundsRight(typed, item)
+      ? [C('mae.reaction.autre-ecriture'), cibleEntry(item)]
+      : [
+          C('mae.reaction.tu-as-ecrit'),
+          ...typed.map(keyEntry),
+          C('mae.reaction.moi-jai-dit'),
+          cibleEntry(item),
+        ]
+    if (nextFails === 2) lines.push(C('mae.reaction.indice'))
+    skippedRef.current = false
+    registerSkip(() => {
+      skippedRef.current = true
+      stopSpeech()
+    })
+    try {
+      for (const [i, line] of lines.entries()) {
+        if (!aliveRef.current || skippedRef.current) return
+        await say(line, { interrupt: i === 0 })
+      }
+    } finally {
+      // La main revient toujours à l'enfant, même si l'explication a été passée.
+      registerSkip(null)
+      setTyped(typed.slice(0, prefix))
+      setLocked(prefix)
+      setFails(nextFails)
+      setShake(false)
+      setBusy(false)
     }
-    setTyped(typed.slice(0, prefix))
-    setLocked(prefix)
-    setFails(nextFails)
-    setShake(false)
-    setBusy(false)
   }
 
   const advance = (): void => {
@@ -484,6 +506,9 @@ function PlayScreen({
 
   const isReview = idx < reviewCount
   const rows = keyboardRows(tier)
+  const newGraphemes = NEW_GRAPHEMES[tier]
+  /** Sons complexes : points sous les cases, et clavier resserré sur téléphone */
+  const complex = newGraphemes.length > 0
 
   return (
     <div className="flex w-full flex-1 flex-col items-center justify-center gap-4 px-3 pb-5 lg:flex-row lg:gap-12">
@@ -492,11 +517,18 @@ function PlayScreen({
         {/* La feuille qui dépasse du rouleau */}
         <div className="relative z-0 mx-auto w-[88%] rounded-t-2xl bg-white px-3 pt-4 pb-8 shadow-card">
           <div className="flex flex-wrap items-center justify-center gap-1.5">
-            {item.graphemes.map((_g, i) => {
+            {item.graphemes.map((g, i) => {
               const value = i < typed.length ? typed[i] : null
               const state: 'locked' | 'typed' | 'empty' =
                 i < locked ? 'locked' : value !== null ? 'typed' : 'empty'
-              return <PaperCell key={`${i}-${value ?? '·'}`} value={value} state={state} />
+              return (
+                <PaperCell
+                  key={`${i}-${value ?? '·'}`}
+                  value={value}
+                  state={state}
+                  letters={complex ? g.length : undefined}
+                />
+              )
             })}
           </div>
           {stamp && (
@@ -529,7 +561,7 @@ function PlayScreen({
               ⌨️✨
             </span>
             <SpeakerButton entry={cibleEntry(item)} size="lg" />
-            {tier === 3 && item.emoji && (
+            {wordTier && item.emoji && (
               <span
                 className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl text-5xl"
                 style={{ background: `${ACCENT}14` }}
@@ -553,15 +585,39 @@ function PlayScreen({
 
       {/* ---------- Le clavier de graphèmes ---------- */}
       <div className="flex w-full max-w-xl flex-col items-center gap-2.5">
-        {rows.map((row, r) => (
-          <div key={r} className="flex flex-wrap justify-center gap-2">
-            {row.map((g) => (
-              <KeyButton key={g} g={g} hint={hintKey === g} onPress={pressKey} />
-            ))}
-          </div>
-        ))}
+        <div
+          className={
+            complex
+              ? 'flex flex-wrap justify-center gap-1 sm:flex-col sm:items-center sm:gap-2.5'
+              : 'contents'
+          }
+        >
+          {rows.map((row, r) => (
+            <div
+              key={r}
+              className={`flex-wrap justify-center gap-2 ${complex ? 'contents sm:flex' : 'flex'}`}
+            >
+              {row.map((g) => (
+                <KeyButton
+                  key={g}
+                  g={g}
+                  isNew={newGraphemes.includes(g)}
+                  compact={complex}
+                  hint={hintKey === g}
+                  onPress={pressKey}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
 
-        <div className="mt-2 flex items-center justify-center gap-3">
+        <div
+          className={`mt-2 flex items-center justify-center gap-3 ${
+            complex
+              ? 'max-sm:sticky max-sm:bottom-2 max-sm:z-20 max-sm:w-full max-sm:rounded-3xl max-sm:bg-paper max-sm:p-2 max-sm:shadow-card'
+              : ''
+          }`}
+        >
           <button
             type="button"
             onClick={pressBackspace}
@@ -603,14 +659,30 @@ const CELL_CLASSES: Record<'locked' | 'typed' | 'empty', string> = {
   empty: 'border-2 border-dashed border-ink-soft/30 bg-white',
 }
 
-function PaperCell({ value, state }: { value: string | null; state: 'locked' | 'typed' | 'empty' }) {
+interface PaperCellProps {
+  value: string | null
+  state: 'locked' | 'typed' | 'empty'
+  /** Sons complexes : un petit point par lettre attendue (« eau » = 3 points) */
+  letters?: number
+}
+
+function PaperCell({ value, state, letters }: PaperCellProps) {
   return (
-    <span
-      className={`flex h-14 min-w-10 items-center justify-center rounded-lg px-1 text-3xl font-extrabold sm:h-16 sm:min-w-12 sm:text-4xl ${
-        CELL_CLASSES[state]
-      } ${value !== null ? 'animate-pop' : ''}`}
-    >
-      {value ?? ' '}
+    <span className="flex flex-col items-center gap-1.5">
+      <span
+        className={`flex h-14 min-w-10 items-center justify-center rounded-lg px-1 text-3xl font-extrabold sm:h-16 sm:min-w-12 sm:text-4xl ${
+          CELL_CLASSES[state]
+        } ${value !== null ? 'animate-pop' : ''}`}
+      >
+        {value ?? ' '}
+      </span>
+      {letters !== undefined && (
+        <span aria-hidden="true" className="flex gap-1">
+          {Array.from({ length: letters }, (_, i) => (
+            <span key={i} className="h-2.5 w-2.5 rounded-full" style={{ background: ACCENT }} />
+          ))}
+        </span>
+      )}
     </span>
   )
 }
@@ -619,24 +691,47 @@ function PaperCell({ value, state }: { value: string | null; state: 'locked' | '
 
 interface KeyButtonProps {
   g: string
+  /** Son nouveau du palier : jaune plus franc, et en tête de clavier sur téléphone */
+  isNew: boolean
+  /** Sur téléphone, les touches à plusieurs lettres prennent la largeur des autres */
+  compact: boolean
   hint: boolean
   onPress: (g: string) => void
 }
 
-function KeyButton({ g, hint, onPress }: KeyButtonProps) {
+function KeyButton({ g, isNew, compact, hint, onPress }: KeyButtonProps) {
   const digraph = isDigraphKey(g)
   const vowel = isVowelKey(g)
+  const ref = useRef<HTMLButtonElement>(null)
+
+  // « La bonne touche brille » : encore faut-il la voir sur un petit écran.
+  // La marge basse (scroll-mb) la garde au-dessus de la barre « Imprimer ».
+  useEffect(() => {
+    if (hint) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [hint])
+
   return (
     <button
+      ref={ref}
       type="button"
       onClick={() => onPress(g)}
       aria-label={`Touche ${g}`}
-      className={`tap-target flex h-16 items-center justify-center rounded-2xl border-b-4 text-3xl font-extrabold text-ink shadow-card transition-transform duration-75 active:translate-y-0.5 active:scale-90 ${
-        digraph ? 'min-w-[88px] px-3' : 'w-16'
-      } ${hint ? 'animate-pulse-glow' : ''}`}
+      className={`tap-target flex h-16 scroll-mb-28 items-center justify-center rounded-2xl border-b-4 text-3xl font-extrabold text-ink shadow-card transition-transform duration-75 active:translate-y-0.5 active:scale-90 ${
+        digraph
+          ? compact
+            ? 'min-w-16 px-1 sm:min-w-[88px] sm:px-3'
+            : 'min-w-[88px] px-3'
+          : 'w-16'
+      } ${isNew ? 'max-sm:order-first' : ''} ${hint ? 'animate-pulse-glow' : ''}`}
       style={{
-        background: vowel ? `${ACCENT}16` : digraph ? '#ffc94d2e' : 'white',
-        borderBottomColor: vowel ? `${ACCENT}66` : digraph ? '#f0a81866' : 'rgba(30, 58, 76, 0.18)',
+        background: vowel ? `${ACCENT}16` : isNew ? '#ffdf94' : digraph ? '#ffc94d2e' : 'white',
+        borderBottomColor: vowel
+          ? `${ACCENT}66`
+          : isNew
+            ? '#f0a818'
+            : digraph
+              ? '#f0a81866'
+              : 'rgba(30, 58, 76, 0.18)',
       }}
     >
       {g}

@@ -7,27 +7,39 @@
 //   T1 fusion    — mots de 2 syllabes, wagons + distracteurs
 //   T2 décodage  — mots de 3 syllabes, pièges proches (cho/cha)
 //   T3 magique   — mix pseudo-mots (fusion) et suppression de syllabe
+//   T4-T6 lecture — les wagons se taisent, il faut les LIRE : sons
+//                  nouveaux (oi…), sons jumeaux (au, eau…), fin de CP (ain…)
 // ============================================================
 
 import { pick, randInt, shuffle } from '@/engine/rng'
+import { reopenTiers } from '@/engine/tiers'
 import {
   DISTRACTOR_CANDIDATES,
   LEXICON_KEYS,
+  READING_TRAPS,
+  READING_WORDS,
   WORDS,
   sanitize,
   soundKey,
+  type ReadingTier,
+  type ReadingWord,
   type Syllable,
   type Word,
 } from './words'
 
-export type Tier = 0 | 1 | 2 | 3
-export const TIER_COUNT = 4
+export type Tier = 0 | 1 | 2 | 3 | ReadingTier
+export const TIER_COUNT = 7
 export const ITEMS_PER_RUN = 8
 
 export const SKILL_SCANDER = 'fr.gs.phono.scander'
 export const SKILL_FUSION = 'fr.gs.phono.fusion'
 export const SKILL_DECODAGE = 'fr.cp.decodage.syllabes'
 export const SKILL_SUPPRESSION = 'fr.gs.phono.suppression'
+export const SKILLS_LECTURE: Readonly<Record<ReadingTier, string>> = {
+  4: 'fr.cp.cgp.complexes',
+  5: 'fr.cp.cgp.variantes',
+  6: 'fr.cp.cgp.complexes2',
+}
 
 // ---------- Items ----------
 
@@ -67,7 +79,16 @@ export interface SuppressionItem {
   skillId: string
 }
 
-export type Item = ScanderItem | FusionItem | PseudoItem | SuppressionItem
+/** Le mot s'entend, mais les wagons sont MUETS au premier essai : il faut les lire. */
+export interface LectureItem {
+  kind: 'lecture'
+  word: ReadingWord
+  answer: readonly Syllable[]
+  pool: readonly Syllable[]
+  skillId: string
+}
+
+export type Item = ScanderItem | FusionItem | PseudoItem | SuppressionItem | LectureItem
 
 /** Clé d'unicité d'un item dans une partie (jamais deux fois le même mot). */
 export function itemKey(item: Item): string {
@@ -97,19 +118,19 @@ function closeness(candidate: Syllable, answer: readonly Syllable[]): number {
  * identiques (ni en graphie, ni en SON — un homophone serait injuste).
  * `extraExcluded` : syllabes en plus à exclure (ex. la syllabe retirée,
  * déjà présente dans le pool comme piège volontaire).
+ * `from` : où les prendre (les paliers de lecture ont leurs propres pièges).
  */
 export function pickDistractors(
   answer: readonly Syllable[],
   count: number,
   extraExcluded: readonly Syllable[] = [],
+  from: readonly Syllable[] = DISTRACTOR_CANDIDATES,
 ): Syllable[] {
   const banned = [...answer, ...extraExcluded]
   const bannedG = new Set(banned.map((s) => s.g))
   const bannedSound = new Set(banned.map(soundKey))
 
-  const candidates = DISTRACTOR_CANDIDATES.filter(
-    (c) => !bannedG.has(c.g) && !bannedSound.has(soundKey(c)),
-  )
+  const candidates = from.filter((c) => !bannedG.has(c.g) && !bannedSound.has(soundKey(c)))
 
   // Tri par proximité avec un peu de hasard, puis on évite les doublons de son.
   const scored = shuffle(candidates)
@@ -239,6 +260,47 @@ export function t3Kinds(count: number = ITEMS_PER_RUN): ('pseudo' | 'suppression
   return shuffle(kinds)
 }
 
+/**
+ * Mots pas encore joués, pris dans les sons les moins vus depuis le début de
+ * la partie : une partie fait travailler tous les sons du palier.
+ */
+function readingChoices(
+  words: readonly ReadingWord[],
+  used: ReadonlySet<string>,
+): readonly ReadingWord[] {
+  const fresh = words.filter((w) => !used.has(w.word))
+  const pool = fresh.length > 0 ? fresh : words
+  const seen = (focus: string): number =>
+    words.filter((w) => w.focus === focus && used.has(w.word)).length
+  const least = Math.min(...pool.map((w) => seen(w.focus)))
+  return pool.filter((w) => seen(w.focus) === least)
+}
+
+/**
+ * T4 à T6 — lecture : 2 pièges (niveau 0) ou 3 (niveau 1+). Le premier vise
+ * la syllabe du son travaillé (« vou » ou « von » face à « voi »), pour que la
+ * première lettre ne suffise pas à choisir.
+ */
+export function genLecture(
+  tier: ReadingTier,
+  level: number,
+  used: ReadonlySet<string>,
+): LectureItem {
+  const word = pick(readingChoices(READING_WORDS[tier], used))
+  const answer = word.syllables
+  const traps = READING_TRAPS[tier]
+  const focusSyllables = answer.filter((s) => s.g.includes(word.focus))
+  const near = pickDistractors(focusSyllables, 1, answer, traps)
+  const others = pickDistractors(answer, level <= 0 ? 1 : 2, near, traps)
+  return {
+    kind: 'lecture',
+    word,
+    answer,
+    pool: shuffle([...answer, ...near, ...others]),
+    skillId: SKILLS_LECTURE[tier],
+  }
+}
+
 /** Génère l'item suivant d'une partie. `t3Kind` : sous-type imposé au palier 3. */
 export function genItem(
   tier: Tier,
@@ -257,6 +319,10 @@ export function genItem(
       return (t3Kind ?? pick(['pseudo', 'suppression'] as const)) === 'pseudo'
         ? genPseudo(used)
         : genSuppression(used)
+    case 4:
+    case 5:
+    case 6:
+      return genLecture(tier, level, used)
   }
 }
 
@@ -288,13 +354,13 @@ export function starsFor(firstTryCorrect: number, total: number): 1 | 2 | 3 {
 export interface SaveState {
   /** Meilleures étoiles par palier (clé = tier en string, JSON oblige) */
   bestStars: Record<string, 0 | 1 | 2 | 3>
-  /** Plus haut palier accessible (0..3) */
+  /** Plus haut palier accessible (0..6) */
   unlockedTier: number
   runs: number
 }
 
 export const DEFAULT_SAVE: SaveState = {
-  bestStars: { '0': 0, '1': 0, '2': 0, '3': 0 },
+  bestStars: { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0, '6': 0 },
   unlockedTier: 0,
   runs: 0,
 }
@@ -303,11 +369,10 @@ export const DEFAULT_SAVE: SaveState = {
 export function applyRunToSave(save: SaveState, tier: Tier, stars: 1 | 2 | 3): SaveState {
   const key = String(tier)
   const best = Math.max(save.bestStars[key] ?? 0, stars) as 0 | 1 | 2 | 3
-  const unlocked =
-    stars >= 2 ? Math.max(save.unlockedTier, Math.min(tier + 1, TIER_COUNT - 1)) : save.unlockedTier
-  return {
+  const next = {
+    ...save,
     bestStars: { ...save.bestStars, [key]: best },
-    unlockedTier: unlocked,
     runs: save.runs + 1,
   }
+  return reopenTiers(next, TIER_COUNT)
 }

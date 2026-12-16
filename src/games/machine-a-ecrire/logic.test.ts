@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
+import { reopenTiers } from '@/engine/tiers'
 import corpus from './corpus.json'
 import {
   CONSONANTS,
+  DEFAULT_SAVE,
   DIGRAPHS,
   KEYBOARDS,
+  NEW_GRAPHEMES,
   REVIEW_MAX,
   REVIEW_QUEUE_CAP,
   RUN_LENGTH,
   TARGETS,
+  TIERS,
   TIER_SKILLS,
   VOWELS,
+  applyRunToSave,
   correctPrefixLen,
   findTarget,
   generateRun,
@@ -21,15 +26,14 @@ import {
   keyboardRows,
   nextExpected,
   pushReview,
+  soundOf,
+  soundsRight,
   starsFor,
   takeReview,
   targetClipId,
   validate,
   wordSlug,
-  type MaeTier,
 } from './logic'
-
-const TIERS: readonly MaeTier[] = [0, 1, 2, 3]
 
 // ============================================================
 // (a) Chaque item généré est RÉSOLUBLE
@@ -76,6 +80,8 @@ describe('banques de cibles — résolubilité', () => {
 // ============================================================
 // (b) Contraintes propres à chaque palier
 // ============================================================
+
+const COMPLEX_TIERS = [4, 5, 6] as const
 
 describe('contraintes des paliers', () => {
   it('T0 : exactement les 6 voyelles, 1 grapheme chacune', () => {
@@ -129,17 +135,40 @@ describe('contraintes des paliers', () => {
     }
   })
 
+  it('T4 à T6 : mots de 1 à 6 graphèmes, un son nouveau dans chacun, et un emoji', () => {
+    for (const tier of COMPLEX_TIERS) {
+      for (const t of TARGETS[tier]) {
+        expect(t.kind).toBe('mot')
+        expect(t.graphemes.length).toBeLessThanOrEqual(6)
+        expect(t.graphemes.some((g) => NEW_GRAPHEMES[tier].includes(g)), `${t.word} : son nouveau attendu`).toBe(true)
+        expect(t.emoji, `${t.word} : emoji indice de sens`).toBeTruthy()
+      }
+    }
+  })
+
+  it('T4 à T6 : au moins 6 mots pour chaque son nouveau', () => {
+    for (const tier of COMPLEX_TIERS) {
+      for (const g of NEW_GRAPHEMES[tier]) {
+        const words = TARGETS[tier].filter((t) => t.graphemes.includes(g))
+        expect(words.length, `palier ${tier} : « ${g} »`).toBeGreaterThanOrEqual(6)
+      }
+    }
+  })
+
   it('chaque palier déclare au moins une compétence du jeu', () => {
     for (const tier of TIERS) {
       expect(TIER_SKILLS[tier].length).toBeGreaterThan(0)
     }
   })
 
-  it('claviers : T0 = 6 voyelles, T1 = 15, T2/T3 = 20 touches uniques', () => {
+  it('claviers : T0 = 6 voyelles, T1 = 15, T2/T3 = 20, T4 à T6 = 24 à 29 touches uniques', () => {
     expect(KEYBOARDS[0]).toHaveLength(6)
     expect(KEYBOARDS[1]).toHaveLength(15)
     expect(KEYBOARDS[2]).toHaveLength(20)
     expect(KEYBOARDS[3]).toEqual(KEYBOARDS[2])
+    expect(KEYBOARDS[4]).toHaveLength(24)
+    expect(KEYBOARDS[5]).toHaveLength(27)
+    expect(KEYBOARDS[6]).toHaveLength(29)
     for (const tier of TIERS) {
       expect(new Set(KEYBOARDS[tier]).size).toBe(KEYBOARDS[tier].length)
     }
@@ -203,6 +232,45 @@ describe('validation', () => {
 })
 
 // ============================================================
+// Même son, autre écriture
+// ============================================================
+
+describe('même son, autre écriture', () => {
+  const bateau = findTarget(5, 'bateau')
+  if (!bateau) throw new Error('cible « bateau » absente du palier 5')
+
+  it('soundOf rapproche les graphèmes qui se disent pareil, et eux seuls', () => {
+    expect(soundOf('eau')).toBe(soundOf('o'))
+    expect(soundOf('au')).toBe(soundOf('eau'))
+    expect(soundOf('ph')).toBe(soundOf('f'))
+    expect(soundOf('ou')).not.toBe(soundOf('o'))
+    expect(soundOf('on')).not.toBe(soundOf('an'))
+  })
+
+  it('sur un clavier, deux touches de même son n’ont jamais le même nombre de lettres', () => {
+    for (const tier of TIERS) {
+      for (const a of KEYBOARDS[tier]) {
+        for (const b of KEYBOARDS[tier]) {
+          if (a === b || soundOf(a) !== soundOf(b)) continue
+          expect(a.length, `palier ${tier} : « ${a} » et « ${b} »`).not.toBe(b.length)
+        }
+      }
+    }
+  })
+
+  it('soundsRight : le bon son, écrit autrement', () => {
+    expect(soundsRight(['b', 'a', 't', 'o'], bateau)).toBe(true)
+    expect(soundsRight(['b', 'a', 't', 'au'], bateau)).toBe(true)
+    // écriture exacte : ce n'est pas une erreur
+    expect(soundsRight(['b', 'a', 't', 'eau'], bateau)).toBe(false)
+    // un autre son, ou pas assez de touches
+    expect(soundsRight(['b', 'a', 't', 'ou'], bateau)).toBe(false)
+    expect(soundsRight(['p', 'a', 't', 'o'], bateau)).toBe(false)
+    expect(soundsRight(['b', 'a', 't'], bateau)).toBe(false)
+  })
+})
+
+// ============================================================
 // Génération procédurale d'une partie
 // ============================================================
 
@@ -231,8 +299,8 @@ describe('generateRun', () => {
     }
   })
 
-  it('pas de doublon quand la banque est assez grande (paliers 1-3)', () => {
-    for (const tier of [1, 2, 3] as const) {
+  it('pas de doublon quand la banque est assez grande (paliers 1-6)', () => {
+    for (const tier of [1, 2, 3, ...COMPLEX_TIERS] as const) {
       for (let i = 0; i < 50; i++) {
         const { items } = generateRun(tier)
         expect(new Set(items.map((t) => t.word)).size).toBe(items.length)
@@ -246,6 +314,19 @@ describe('generateRun', () => {
     expect(reviewCount).toBe(REVIEW_MAX)
     expect(items).toHaveLength(RUN_LENGTH)
     expect(items.slice(0, 3).map((t) => t.word)).toEqual(['mouton', 'lapin', 'vache'])
+  })
+
+  it('T4 à T6 : une partie fait écrire tous les sons nouveaux, même avec 3 révisions du même son', () => {
+    for (const tier of COMPLEX_TIERS) {
+      const sameSound = TARGETS[tier].filter((t) => t.graphemes.includes(NEW_GRAPHEMES[tier][0]))
+      const review = sameSound.slice(0, REVIEW_MAX).map((t) => t.word)
+      for (let i = 0; i < 100; i++) {
+        const { items } = generateRun(tier, i % 2 === 0 ? [] : review)
+        for (const g of NEW_GRAPHEMES[tier]) {
+          expect(items.some((t) => t.graphemes.includes(g)), `palier ${tier} : « ${g} »`).toBe(true)
+        }
+      }
+    }
   })
 
   it('les mots de révision inconnus du palier sont ignorés', () => {
@@ -311,6 +392,56 @@ describe('starsFor', () => {
 })
 
 // ============================================================
+// Sauvegarde + progression des paliers
+// ============================================================
+
+describe('progression des paliers', () => {
+  const last = TIERS.length - 1
+
+  it('≥ 2 étoiles ouvre le palier suivant, 1 étoile non', () => {
+    let save = applyRunToSave(DEFAULT_SAVE, 0, 1)
+    expect(save.unlockedTier).toBe(0)
+    save = applyRunToSave(save, 0, 2)
+    expect(save.unlockedTier).toBe(1)
+    expect(save.bestStars['0']).toBe(2)
+    expect(save.runs).toBe(2)
+  })
+
+  it('tous les paliers s’ouvrent à la suite, et le dernier ne déborde pas', () => {
+    let save = DEFAULT_SAVE
+    for (const tier of TIERS) {
+      expect(save.unlockedTier).toBe(tier)
+      save = applyRunToSave(save, tier, 3)
+    }
+    expect(save.unlockedTier).toBe(last)
+  })
+
+  it('rejouer un palier déjà réussi n’ouvre rien de plus et ne dégrade pas les étoiles', () => {
+    const save = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 1 } as const, unlockedTier: 1 }
+    const next = applyRunToSave(save, 0, 1)
+    expect(next.unlockedTier).toBe(1)
+    expect(next.bestStars).toEqual({ '0': 3, '1': 1 })
+  })
+
+  it('garde la file de révision', () => {
+    const save = { ...DEFAULT_SAVE, reviewQueue: { '0': ['a'] } }
+    expect(applyRunToSave(save, 0, 3).reviewQueue).toEqual({ '0': ['a'] })
+  })
+
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, réussi, ouvre le suivant', () => {
+    // Les 4 paliers d'origine, tous réussis avant l'arrivée des sons complexes
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 2 } as const, unlockedTier: 3 }
+    expect(reopenTiers(before, TIERS.length)).toEqual({ ...before, unlockedTier: 4 })
+  })
+
+  it('sauvegarde d’avant l’ajout d’un palier : le dernier d’alors, pas encore réussi, reste à faire', () => {
+    const before = { ...DEFAULT_SAVE, bestStars: { '0': 3, '1': 3, '2': 2, '3': 1 } as const, unlockedTier: 3 }
+    expect(reopenTiers(before, TIERS.length)).toEqual(before)
+    expect(reopenTiers(DEFAULT_SAVE, TIERS.length)).toEqual(DEFAULT_SAVE)
+  })
+})
+
+// ============================================================
 // Cohérence logic ↔ corpus.json
 // ============================================================
 
@@ -354,17 +485,11 @@ describe('cohérence corpus', () => {
   it('consignes, paliers et réactions attendus présents', () => {
     const required = [
       'mae.consigne.intro',
-      'mae.consigne.t0',
-      'mae.consigne.t1',
-      'mae.consigne.t2',
-      'mae.consigne.t3',
       'mae.consigne.verrouille',
-      'mae.palier.t0',
-      'mae.palier.t1',
-      'mae.palier.t2',
-      'mae.palier.t3',
+      ...TIERS.flatMap((t) => [`mae.consigne.t${t}`, `mae.palier.t${t}`]),
       'mae.reaction.tu-as-ecrit',
       'mae.reaction.moi-jai-dit',
+      'mae.reaction.autre-ecriture',
       'mae.reaction.revision',
       'mae.reaction.indice',
     ]

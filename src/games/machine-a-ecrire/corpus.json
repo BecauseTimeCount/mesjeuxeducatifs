@@ -68,7 +68,7 @@
     },
     {
       "id": "mae.touche.p",
-      "text": "pe",
+      "text": "peuh",
       "voice": "denise"
     },
     {
@@ -93,12 +93,92 @@
     },
     {
       "id": "mae.touche.in",
-      "text": "in",
+      "text": "hein",
       "voice": "denise"
     },
     {
       "id": "mae.touche.ch",
-      "text": "che",
+      "text": "cheuh",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.oi",
+      "text": "oie",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.eu",
+      "text": "eux",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.gn",
+      "text": "gneu",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.oin",
+      "text": "oin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.b",
+      "text": "beuh",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.c",
+      "text": "que",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.d",
+      "text": "de",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.g",
+      "text": "gueuh",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.au",
+      "text": "eau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.eau",
+      "text": "eau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.ai",
+      "text": "haie",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.en",
+      "text": "en",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.ph",
+      "text": "fff",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.ain",
+      "text": "hein",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.ien",
+      "text": "yain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.touche.ill",
+      "text": "hiye",
       "voice": "denise"
     },
     {
@@ -462,6 +542,466 @@
       "voice": "denise"
     },
     {
+      "id": "mae.cible.noir",
+      "text": "noir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.soir",
+      "text": "soir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.poire",
+      "text": "poire",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.voile",
+      "text": "voile",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.eetoile",
+      "text": "étoile",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.miroir",
+      "text": "miroir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.mouchoir",
+      "text": "mouchoir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.voiture",
+      "text": "voiture",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.feu",
+      "text": "feu",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.peur",
+      "text": "peur",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.neuf",
+      "text": "neuf",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.fleur",
+      "text": "fleur",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.voleur",
+      "text": "voleur",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.rameur",
+      "text": "rameur",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.chanteur",
+      "text": "chanteur",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.ligne",
+      "text": "ligne",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.vigne",
+      "text": "vigne",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.mignon",
+      "text": "mignon",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.chignon",
+      "text": "chignon",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.signal",
+      "text": "signal",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.montagne",
+      "text": "montagne",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.foin",
+      "text": "foin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.soin",
+      "text": "soin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.loin",
+      "text": "loin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.teemoin",
+      "text": "témoin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pointu",
+      "text": "pointu",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pointure",
+      "text": "pointure",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.auto",
+      "text": "auto",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.taupe",
+      "text": "taupe",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.mauve",
+      "text": "mauve",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.saumon",
+      "text": "saumon",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.eepaule",
+      "text": "épaule",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.autobus",
+      "text": "autobus",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.autruche",
+      "text": "autruche",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.taureau",
+      "text": "taureau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.eau",
+      "text": "eau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.seau",
+      "text": "seau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.veau",
+      "text": "veau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.agneau",
+      "text": "agneau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.bateau",
+      "text": "bateau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.cadeau",
+      "text": "cadeau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.rideau",
+      "text": "rideau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.couteau",
+      "text": "couteau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.chapeau",
+      "text": "chapeau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.moineau",
+      "text": "moineau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.marteau",
+      "text": "marteau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.drapeau",
+      "text": "drapeau",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.aile",
+      "text": "aile",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.vrai",
+      "text": "vrai",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.laine",
+      "text": "laine",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.paire",
+      "text": "paire",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.balai",
+      "text": "balai",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.eeclair",
+      "text": "éclair",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.semaine",
+      "text": "semaine",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.fontaine",
+      "text": "fontaine",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.tente",
+      "text": "tente",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pente",
+      "text": "pente",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.encre",
+      "text": "encre",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.menton",
+      "text": "menton",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.sentir",
+      "text": "sentir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.vendre",
+      "text": "vendre",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pendule",
+      "text": "pendule",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.photo",
+      "text": "photo",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.phare",
+      "text": "phare",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.siphon",
+      "text": "siphon",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.dauphin",
+      "text": "dauphin",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.saphir",
+      "text": "saphir",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pharaon",
+      "text": "pharaon",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.pain",
+      "text": "pain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.main",
+      "text": "main",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.bain",
+      "text": "bain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.train",
+      "text": "train",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.grain",
+      "text": "grain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.demain",
+      "text": "demain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.copain",
+      "text": "copain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.poulain",
+      "text": "poulain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.eecrivain",
+      "text": "écrivain",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.chien",
+      "text": "chien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.bien",
+      "text": "bien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.rien",
+      "text": "rien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.lien",
+      "text": "lien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.soutien",
+      "text": "soutien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.gardien",
+      "text": "gardien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.italien",
+      "text": "italien",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.bille",
+      "text": "bille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.fille",
+      "text": "fille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.famille",
+      "text": "famille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.vanille",
+      "text": "vanille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.gorille",
+      "text": "gorille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.chenille",
+      "text": "chenille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.lentille",
+      "text": "lentille",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.cible.papillon",
+      "text": "papillon",
+      "voice": "denise"
+    },
+    {
       "id": "mae.consigne.intro",
       "text": "Bienvenue dans la machine à écrire magique ! Écoute bien le son, puis tape-le sur les touches pour l’imprimer.",
       "voice": "denise"
@@ -484,6 +1024,21 @@
     {
       "id": "mae.consigne.t3",
       "text": "Regarde l’image et écoute le mot. À toi de l’écrire en entier !",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.consigne.t4",
+      "text": "De nouveaux sons ! Écoute le mot, puis écris-le. Les petits points comptent les lettres.",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.consigne.t5",
+      "text": "Attention, un même son peut s’écrire de plusieurs façons ! Compte les petits points pour trouver la bonne touche.",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.consigne.t6",
+      "text": "Voici les plus grands sons ! Regarde l’image, écoute le mot, et écris-le en entier.",
       "voice": "denise"
     },
     {
@@ -512,6 +1067,21 @@
       "voice": "denise"
     },
     {
+      "id": "mae.palier.t4",
+      "text": "Les nouveaux sons !",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.palier.t5",
+      "text": "Les sons jumeaux !",
+      "voice": "denise"
+    },
+    {
+      "id": "mae.palier.t6",
+      "text": "Les grands sons !",
+      "voice": "denise"
+    },
+    {
       "id": "mae.reaction.tu-as-ecrit",
       "text": "Tu as écrit…",
       "voice": "eloise"
@@ -529,6 +1099,11 @@
     {
       "id": "mae.reaction.indice",
       "text": "Regarde ! La bonne touche brille.",
+      "voice": "eloise"
+    },
+    {
+      "id": "mae.reaction.autre-ecriture",
+      "text": "Presque ! On entend pareil, mais ça s’écrit autrement. Compte les petits points !",
       "voice": "eloise"
     }
   ]
