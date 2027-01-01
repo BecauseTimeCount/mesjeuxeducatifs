@@ -1,0 +1,31 @@
+{
+  "voice-default": "denise",
+  "entries": [
+    { "id": "rdn.intro", "text": "Bienvenue dans la rue des Nombres ! Les maisons sont éteintes, car elles ont perdu leur nom. Écris-le en lettres, et tout s’allume ! Choisis ton niveau, puis appuie sur Jouer !", "voice": "eloise" },
+    { "id": "rdn.rue.finie", "text": "Toute la rue brille ! Tu sais écrire tous les nombres, de un à dix !", "voice": "eloise" },
+    { "id": "rdn.niveau.0", "text": "Les morceaux : regarde bien le mot. Il se cache, et tu remets ses morceaux dans l’ordre !", "voice": "eloise" },
+    { "id": "rdn.niveau.1", "text": "Les lettres perdues : retrouve les lettres qui manquent. Attention aux lettres fantômes !", "voice": "eloise" },
+    { "id": "rdn.niveau.2", "text": "La dictée : écris le mot tout entier !", "voice": "eloise" },
+    { "id": "rdn.verrouille", "text": "Ce niveau est encore fermé. Gagne deux étoiles au niveau d’avant pour l’ouvrir !", "voice": "eloise" },
+    { "id": "rdn.consigne.regarde", "text": "Regarde bien comment s’écrit...", "voice": "denise" },
+    { "id": "rdn.consigne.cache", "text": "Il s’est caché ! Remets les morceaux dans l’ordre, puis sonne à la porte.", "voice": "denise" },
+    { "id": "rdn.consigne.morceaux", "text": "Avec les morceaux, écris...", "voice": "denise" },
+    { "id": "rdn.consigne.manque", "text": "Trouve ce qui manque dans...", "voice": "denise" },
+    { "id": "rdn.consigne.ecris", "text": "Écris en lettres...", "voice": "denise" },
+    { "id": "rdn.revise", "text": "Des maisons dorment encore. Viens, on retourne les allumer !", "voice": "eloise" },
+    { "id": "rdn.erreur.oreille", "text": "Ton oreille a bien travaillé ! Mais ce mot a un secret.", "voice": "denise" },
+    { "id": "rdn.erreur.regarde", "text": "Presque ! Regarde bien comment il s’écrit.", "voice": "denise" },
+    { "id": "rdn.complete", "text": "Les bonnes lettres sont restées. Complète le mot !", "voice": "denise" },
+    { "id": "rdn.modele", "text": "Le mot est écrit en clair dans les cases. Suis-le !", "voice": "denise" },
+    { "id": "rdn.secret.1", "text": "Le u et le ène, ensemble, ça fait : un !", "voice": "denise" },
+    { "id": "rdn.secret.2", "text": "À la fin, il y a une lettre fantôme : le ixe ! On l’écrit, mais on ne l’entend pas.", "voice": "denise" },
+    { "id": "rdn.secret.3", "text": "À la fin, il y a une lettre fantôme : le esse ! On l’écrit, mais on ne l’entend pas.", "voice": "denise" },
+    { "id": "rdn.secret.4", "text": "Il commence par deux lettres qui vont ensemble : ku, u. Et à la fin, n’oublie pas le e !", "voice": "denise" },
+    { "id": "rdn.secret.5", "text": "Il commence par un cé, et il finit par un ku, tout seul !", "voice": "denise" },
+    { "id": "rdn.secret.6", "text": "À la fin, il y a un ixe. Ici, il fait le même bruit que le esse !", "voice": "denise" },
+    { "id": "rdn.secret.7", "text": "Au milieu, il y a une lettre fantôme : le pé ! On l’écrit, mais on ne l’entend pas.", "voice": "denise" },
+    { "id": "rdn.secret.8", "text": "Au début, il y a une lettre fantôme : la lettre ache ! On l’écrit, mais on ne l’entend pas.", "voice": "denise" },
+    { "id": "rdn.secret.9", "text": "Le e et le u se donnent la main. Et à la fin, on entend bien le effe !", "voice": "denise" },
+    { "id": "rdn.secret.10", "text": "C’est comme dans six ! À la fin, il y a un ixe, qui fait le même bruit que le esse.", "voice": "denise" }
+  ]
+}

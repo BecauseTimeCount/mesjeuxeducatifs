@@ -105,6 +105,7 @@ export const V2_COMPONENTS: Record<string, LazyExoticComponent<ComponentType>> =
   'regles-du-village': lazy(() => import('@/games/regles-du-village')),
   // ---- « 2e phase » : vers le CE1 ----
   'port-aux-radeaux': lazy(() => import('@/games/port-aux-radeaux')),
+  'rue-des-nombres': lazy(() => import('@/games/rue-des-nombres')),
 }
 
 export const GAMES: GameMeta[] = [
@@ -591,6 +592,21 @@ export const GAMES: GameMeta[] = [
       'ma.ce1.mult.tables-3-4',
       'ma.ce1.mult.tables-6-9',
       'ma.ce1.mult.facteur-manquant',
+    ],
+    status: 'v2',
+  },
+
+  {
+    id: 'rue-des-nombres',
+    title: 'La Rue des Nombres',
+    tagline: 'Écris les nombres en lettres et rallume les maisons !',
+    icon: '🏘️',
+    island: 'nombres',
+    accent: '#5e4fa2',
+    skills: [
+      'ma.cp.num.lettres10.morceaux',
+      'ma.cp.num.lettres10.pieges',
+      'ma.cp.num.lettres10.ecrire',
     ],
     status: 'v2',
   },
