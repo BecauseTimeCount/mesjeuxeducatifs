@@ -340,7 +340,7 @@ Chaque jeu déclare `src/games/<id>/corpus.json` :
 - ids : `^[a-z0-9][a-z0-9.-]*$`, préfixés par le jeu (`tds.`, `rp.`, `gdx.`,
   `fdn.`, `mae.`, `ptm.`, phase 2 : `chl.`, `mfo.`, `bsc.`, `cav.`, `bma.`,
   `rlu.`, `ban.`, phase 3 : `gho.`, `cdp.`, `apx.`, `mav.`, `mds.`, `eng.`,
-  `lde.`, `oda.`, phase 4 : `flx.`, `lma.`, `pzf.`, CE1 : `par.`) ; clips communs :
+  `lde.`, `oda.`, phase 4 : `flx.`, `lma.`, `pzf.`, CE1 : `par.`, `rdn.`) ; clips communs :
   préfixe `ui.` (corpus-common.json),
   nombres : `nombre.0` à `nombre.100` (via `numberEntry()` de
   `src/content/numbers.ts`).
